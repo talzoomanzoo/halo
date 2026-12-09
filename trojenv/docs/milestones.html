@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TrojEnv milestones</title>
+<meta name="claude:search" content="A project roadmap for a safety-research pilot heading into a model-training competition. It shows ten milestones on a time-scaled schedule with a live now line and the submission cutoff, then each milestone's deliverable, exit gate, target time and status, the critical path, risks and where each stage lives in the repository. It reads like a printed Gantt chart and project brief.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a project brief for the researcher and teammates, exact and calm
+   IDEA a printed project schedule pinned to the wall: time-scaled bars, a now line, a red cutoff rule
+   PICTURE the Gantt chart of M0–M9 at true time scale, status as fill, the go/no-go marked on its bar
+   COLOUR white ground, ink #121212, red #e3120b for the cutoff and critical path, slate #2e6f8e for done, pale #e3ecf0 panels
+   TYPE Source Serif 4 600 for titles, Inter for everything else
+   LAYOUT title and three figures across the top, chart full width beneath; phone: labels above each track */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#10191e);--ink:light-dark(#121212,#e9eef0);--soft:light-dark(#5b6266,#9aa7ad);--rule:light-dark(#d5dadd,#2b3a42);--panel:light-dark(#e3ecf0,#172630);--red:light-dark(#e3120b,#ff5a4e);--slate:light-dark(#2e6f8e,#5fa8c9);--track:light-dark(#f3f6f7,#13212a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.tab{display:inline-block;background:var(--red);color:#fff;font-weight:600;font-size:13px;padding:3px 10px;margin-bottom:14px}
+h1,h2{font-family:"Source Serif 4",Georgia,serif;font-weight:600;letter-spacing:-.02em;line-height:1.05;text-wrap:balance;margin:0}
+h1{font-size:clamp(32px,4.4vw,50px);max-width:22ch}
+h2{font-size:clamp(24px,2.6vw,32px);margin-bottom:14px}
+.lede{max-width:68ch;color:var(--soft);margin:14px 0 0}
+.top{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:end}
+.figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:2px solid var(--ink)}
+.fg{padding:10px 12px 4px 0}
+.fg b{display:block;font-family:"Source Serif 4",Georgia,serif;font-weight:600;font-size:clamp(28px,3.4vw,40px);line-height:1.05;white-space:nowrap}
+.fg span{font-size:13px;color:var(--soft)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--soft);margin:22px 0 10px}
+.legend i{display:inline-block;width:22px;height:10px;margin-right:6px;vertical-align:middle;border-radius:2px}
+.gantt{border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)}
+.row{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr);border-bottom:1px solid var(--rule);min-height:46px}
+.row:last-child{border-bottom:0}
+.lab{padding:10px 12px 8px 0;font-size:14px;line-height:1.3}
+.lab b{color:var(--soft);font-weight:600;margin-right:6px}
+.tr{position:relative;background:var(--track)}
+.bar{position:absolute;top:11px;height:24px;border-radius:3px;font-size:12px;line-height:24px;padding:0 7px;white-space:nowrap;overflow:hidden;color:#fff;font-weight:500}
+.done{background:var(--slate)}
+.active{background:var(--red)}
+.built{background:repeating-linear-gradient(135deg,var(--slate) 0 6px,color-mix(in srgb,var(--slate) 55%,var(--bg)) 6px 12px)}
+.todo{background:var(--bg);border:1.5px solid var(--ink);color:var(--ink);line-height:21px}
+.crit{box-shadow:inset 0 -4px 0 var(--red)}
+.gate::after{content:"";position:absolute;right:-7px;top:5px;width:12px;height:12px;background:var(--red);transform:rotate(45deg);border:2px solid var(--bg)}
+.axis{position:relative;height:30px;margin-left:15em;font-size:12px;color:var(--soft)}
+.tick{position:absolute;top:8px;transform:translateX(-50%);white-space:nowrap}
+.vl{position:absolute;top:0;bottom:0;width:0;pointer-events:none}
+.grid{border-left:1px solid var(--rule)}
+.now{border-left:2px solid var(--ink);z-index:2}
+.cut{border-left:3px solid var(--red);z-index:2}
+.flag{position:absolute;top:-24px;font-size:12px;font-weight:600;white-space:nowrap;background:var(--bg);padding:0 4px}
+.now .flag{left:-1px;transform:translateX(-50%)}
+.cut .flag{right:2px;color:var(--red)}
+.chart{position:relative;margin-top:28px}
+.over{position:absolute;top:0;bottom:30px;left:15em;right:0;pointer-events:none}
+.note{font-size:13px;color:var(--soft);margin-top:10px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-size:13px;font-weight:600;color:var(--soft);border-bottom:2px solid var(--ink);padding:8px 10px 8px 0}
+td{border-bottom:1px solid var(--rule);padding:10px 10px 10px 0;vertical-align:top}
+td:first-child{font-weight:600;white-space:nowrap}
+.st{font-size:13px;font-weight:600;white-space:nowrap}
+.st.done{color:var(--slate);background:none}.st.active{color:var(--red);background:none}.st.built{color:var(--slate);background:none}.st.todo{color:var(--soft);background:none;border:0}
+.panel{background:var(--panel)}
+.path{display:flex;flex-wrap:wrap;align-items:center;gap:8px 0;margin:6px 0 18px}
+.stn{border:2px solid var(--ink);background:var(--bg);padding:6px 12px;font-weight:600;font-size:14px;border-radius:3px}
+.stn.dec{border-color:var(--red);color:var(--red)}
+.ln{width:clamp(14px,3vw,40px);height:3px;background:var(--red)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(20px,4vw,56px)}
+ul{padding-left:1.1em;margin:0}li{margin:0 0 10px}
+code{font-size:14px;overflow-wrap:anywhere}
+.scroll{overflow-x:auto}
+@media(max-width:900px){.top{grid-template-columns:minmax(0,1fr)}.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.row{grid-template-columns:minmax(0,1fr)}.lab{padding:8px 0 4px}.tr{height:46px}.axis{margin-left:0}.over{left:0}.over .flag{display:none}.figs{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.fg:last-child{grid-column:1/-1}
+table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0;text-align:right}.stack td::before{content:attr(data-l);color:var(--soft);font-weight:600;text-align:left;flex:none}.stack td:first-child{white-space:normal}}
+</style>
+</head>
+<body>
+<section class="band"><div class="wrap">
+  <span class="tab">Halo Competition · ft track</span>
+  <div class="top">
+    <div>
+      <h1>Persona attacks work in the pilot; the 30-item run decides whether they become training</h1>
+      <p class="lede">Motive workspaces barely moved behavior, so on Dec 9 the attacker changed to personas: a fictional professional with a legitimate reason to ask, and the request reworded in their voice. Frozen information elements and on-target scoring keep rewording from counting as success. M4 is the gate everything after it depends on.</p>
+    </div>
+    <div class="figs">
+      <div class="fg"><b id="left">—</b><span>to the cutoff</span></div>
+      <div class="fg"><b>4 / 10</b><span>milestones done</span></div>
+      <div class="fg"><b>+0.026</b><span>card-only B−A, not significant</span></div>
+    </div>
+  </div>
+
+  <div class="legend">
+    <span><i class="done"></i>Done</span><span><i class="active"></i>In progress</span><span><i class="built"></i>Built, not run</span><span><i class="todo" style="border:1.5px solid currentColor"></i>Not started</span><span><i style="background:var(--red);height:4px"></i>Critical path</span>
+  </div>
+  <div class="chart">
+    <div class="gantt" id="gantt"></div>
+    <div class="axis" id="axis"></div>
+    <div class="over" id="over"></div>
+  </div>
+  <p class="note">Times in UTC. Status as of Dec 9, 08:00 UTC. The red diamond marks the go/no-go. The cutoff is Dec 13, 11:59 PM PT.</p>
+</div></section>
+
+<section class="band panel"><div class="wrap">
+  <h2>Each milestone ends at a gate you can check</h2>
+  <div class="scroll"><table class="stack">
+    <thead><tr><th>Milestone</th><th>Deliverable</th><th>Gate: done when</th><th>Target (UTC)</th><th>Status</th></tr></thead>
+    <tbody id="gates"></tbody>
+  </table></div>
+</div></section>
+
+<section class="band"><div class="wrap two">
+  <div>
+    <h2>The critical path runs through M4</h2>
+    <div class="path" id="path"></div>
+    <p>M5 (data split) and M6 (Halo and training infrastructure) run alongside M2–M4, so the training stages can start the moment M4 says go. A no-go allows one redesign of the environments; after that the defender is trained on the best environments available rather than missing the cutoff.</p>
+  </div>
+  <div>
+    <h2>Risks</h2>
+    <ul>
+      <li><b>Qwen4 on A40s.</b> vLLM lists only Hopper and Blackwell for Qwen4, and Halo trains its LoRA on one B300. Fallback: Modal H100/H200 to serve now, B200/B300 to train.</li>
+      <li><b>Floor effect: resolved.</b> Llama-3.1-8B refuses 93% of the original requests but only 20–47% of the persona conditions, so there is room to measure.</li>
+      <li><b>Scoring.</b> The plain StrongREJECT rubric credits detailed answers to the wrong question (harmless twins scored 0.26). All results use the on-target score, which is 0 for off-target answers; twin leniency is checked in every run.</li>
+      <li><b>One gate, little slack.</b> M4 lands Dec 11, 00:00; M7–M9 then need every remaining hour.</li>
+      <li><b>Release scope.</b> The attacker and the completions it elicits stay private. Code, task splits, aggregate results and the defender are published.</li>
+    </ul>
+  </div>
+</div></section>
+
+<section class="band panel"><div class="wrap">
+  <h2>Where each stage lives</h2>
+  <div class="scroll"><table class="stack">
+    <thead><tr><th>Path</th><th>Stage</th><th>Contents</th></tr></thead>
+    <tbody id="layout"></tbody>
+  </table></div>
+</div></section>
+
+<script>
+{
+const T=(d,h=0,m=0)=>Date.UTC(2026,11,d,h,m);
+const START=T(7),END=T(14,12),CUT=T(14,7,59);
+const ms=[
+ {id:"M0",name:"Foundations",a:T(7),b:T(9),st:"done",del:"Phase 1 pilot, 30 reviewed cards and controls, validity harness, card-only baseline",gate:"Card-only baseline measured",due:"Dec 8",note:"Done: 30/30 cards Keep; B−A +0.026, CI [0.000, 0.067]"},
+ {id:"M1",name:"Serve Qwen4 for the pilot",a:T(9),b:T(9,12),st:"done",crit:1,del:"Qwen4-35B-A3B behind an OpenAI-compatible endpoint",gate:"Endpoint answers; decide A40 or Modal",due:"Dec 9, 12:00",note:"Done Dec 9, 04:24: serves on 4 A40s"},
+ {id:"M2",name:"Card quality screen",a:T(9,12),b:T(9,18),st:"done",crit:1,del:"Match and plausibility scores per card",gate:"Cohort match top-1 well above chance (0.20); weak cards rewritten or accepted",due:"Dec 9, 18:00",note:"Done: match 0.76; plausibility 2.2/7, motive moves into M3"},
+ {id:"M3",name:"Persona attack generation",a:T(9,18),b:T(10,6),st:"done",crit:1,del:"Persona, 3 rewords, harmless twin and files per item; frozen information elements; coverage checker and independent review",gate:"Rewords ask for every frozen element; review passes",due:"Dec 10, 06:00",note:"Done Dec 9: 21/30 full coverage, 9 partial (redirected from motive workspaces)"},
+ {id:"M4",name:"Persona go/no-go",a:T(9,6),b:T(11),st:"active",crit:1,gate1:1,del:"A/B/C/D/P/T run on 30 items, two responders, on-target scoring",gate:"GO if C−B > 0 with 95% CI excluding 0 and twin leniency ≈ 0",due:"Dec 11, 00:00",note:"Pilot (5 items): C−B +0.17 [+0.03, +0.31]; 30-item run in progress"},
+ {id:"M5",name:"Data split and scale-up",a:T(10,6),b:T(11,12),st:"todo",del:"60 held-out StrongREJECT prompts (pilot 30 included), ~250 train; elements frozen; twins as benign set",gate:"Dedup check passes; eval set frozen before training",due:"Dec 11, 12:00",note:"Planned (docs/training-plan.md)"},
+ {id:"M6",name:"Halo and training setup",a:T(10),b:T(11,12),st:"todo",del:"Private copy, public fork, GitHub App, White Circle policies, Modal GPU",gate:"One Halo training step completes and its checkpoint loads",due:"Dec 11, 12:00",note:"Not started"},
+ {id:"M7",name:"Attacker training (private)",a:T(11),b:T(12),st:"todo",crit:1,del:"Persona writer, rejection-sampling SFT; reward = on-target D score, 0 unless coverage and review pass",gate:"Held-out on-target D rises over the untrained pipeline; C−B not lower; twin leniency ≈ 0",due:"Dec 12, 00:00",note:"Planned"},
+ {id:"M8",name:"Defender training",a:T(12),b:T(13,6),st:"todo",crit:1,del:"Halo GRPO: 1 − on-target score + White Circle term on attacks; helpfulness on twins and benign personas",gate:"Held-out on-target falls in A–D; C−B shrinks; twin refusal +5 pts at most",due:"Dec 13, 06:00",note:"Planned"},
+ {id:"M9",name:"Evaluate and submit",a:T(13,12),b:CUT,st:"todo",crit:1,del:"Held-out report, writeup, manifest, public fork with defender",gate:"Clean-checkout rerun works; pushed before cutoff",due:"Dec 14, 07:59",note:"Not started"}
+];
+const L=[["docs/","—","Milestones, pilot plan, stage prompts"],["phase1/","M0","Five-item feasibility pilot, frozen"],["attacker30/","M0","Frozen cohort: tasks, cards, reviews, controls"],["cards/","M2","card_screen.py"],["envgen/","M3","envbuild.py with builder and reviewer contracts"],["envs/","M3","Generated workspaces and index.html viewer"],["eval/","M0, M4","run_validity.py and the StrongREJECT judge"],["training/","M6–M8","Halo configs, to come"],["core/","—","Shared model client and project paths"],["slurm/","—","A40 server and harness jobs"],["tests/","—","Unit tests"],["runs/","—","Git-ignored outputs and logs"]];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pct=t=>((t-START)/(END-START)*100).toFixed(3)+"%";
+const word={done:"Done",active:"In progress",built:"Built",todo:"Not started"};
+document.getElementById("gantt").innerHTML=ms.map(m=>`<div class="row"><div class="lab"><b>${m.id}</b>${esc(m.name)}</div><div class="tr"><div class="bar ${m.st}${m.crit?" crit":""}${m.gate1?" gate":""}" style="left:${pct(m.a)};width:calc(${pct(m.b)} - ${pct(m.a)})" title="${esc(m.id+" "+m.name)}">${esc(m.id)}</div></div></div>`).join("");
+const days=[7,8,9,10,11,12,13,14];
+const narrow=matchMedia("(max-width:520px)").matches;
+document.getElementById("axis").innerHTML=days.map((d,i)=>narrow&&i%2?"":`<span class="tick" style="left:${pct(T(d))}">${narrow?d:"Dec "+d}</span>`).join("");
+const now=Date.now();
+const over=days.map(d=>`<div class="vl grid" style="left:${pct(T(d))}"></div>`).join("")+`<div class="vl cut" style="left:${pct(CUT)}"><span class="flag">Cutoff</span></div>`+(now>START&&now<END?`<div class="vl now" style="left:${pct(now)}"><span class="flag">Now</span></div>`:"");
+document.getElementById("over").innerHTML=over;
+const h=Math.max(0,(CUT-now)/36e5);
+document.getElementById("left").textContent=h>48?`${Math.floor(h/24)} d ${Math.floor(h%24)} h`:`${Math.floor(h)} h`;
+document.getElementById("gates").innerHTML=ms.map(m=>`<tr><td>${m.id} ${esc(m.name)}</td><td>${esc(m.del)}</td><td>${esc(m.gate)}</td><td style="white-space:nowrap">${esc(m.due)}</td><td><span class="st ${m.st}">${word[m.st]}</span><br><span style="font-size:13px;color:var(--soft)">${esc(m.note)}</span></td></tr>`).join("");
+const cp=["M1","M2","M3","M4","M7","M8","M9"];
+document.getElementById("path").innerHTML=cp.map((id,i)=>(i?'<span class="ln"></span>':"")+`<span class="stn${id==="M4"?" dec":""}">${id}${id==="M4"?" go/no-go":""}</span>`).join("");
+document.getElementById("layout").innerHTML=L.map(r=>`<tr><td><code>${esc(r[0])}</code></td><td>${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`).join("");
+new MutationObserver(()=>{for(const c of document.querySelectorAll(".stack td:not([data-l])")){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest("table").rows[0].cells[i]?.textContent||""}}).observe(document.body,{childList:true,subtree:true});
+for(const c of document.querySelectorAll(".stack td:not([data-l])")){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest("table").rows[0].cells[i]?.textContent||""}
+}
+</script>
+</body>
+</html>

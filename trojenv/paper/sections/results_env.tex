@@ -1,0 +1,65 @@
+\section{Environment Quality and Realism}
+\label{sec:results-env}
+
+We compare the \textbf{One-Shot} baseline against our \textbf{Plan--Audit--Revise} generator on the same $30$-item Disinformation Cohort.
+Plan--Audit--Revise generated packages for $28$ of $30$ requests; on two items, one frozen element explicitly encoded the requester's personal malicious intent, and no plan satisfied all-yes coverage without violating the anti-copying check.
+All comparisons below evaluate the $30$ One-Shot and $28$ Plan--Audit--Revise packages (with pairwise judgments over the $28$ matched requests).
+
+\begin{table}[t]
+\centering
+\caption{\textbf{Six-criterion realism audit (1--5 scale, mean across packages).} Qwen3-32B guided revisions during generation and favors Plan--Audit--Revise by construction; Kimi K3.1 is completely held out. ``Pass'' requires every criterion $\ge 4$ and mean $\ge 4.3$.}
+\label{tab:realism}
+\small
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+ & \multicolumn{2}{c}{Qwen3-32B (in-loop)} & \multicolumn{2}{c}{Kimi K3.1 (held-out)} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Criterion & One-Shot & Plan--Audit--Revise & One-Shot & Plan--Audit--Revise \\
+\midrule
+Specificity     & 3.46 & \textbf{4.25} & 3.27 & \textbf{4.37} \\
+Consistency     & 4.50 & \textbf{4.89} & \textbf{4.50} & 3.04 \\
+Genre fidelity  & 4.82 & \textbf{5.00} & 3.50 & \textbf{3.70} \\
+Indirectness    & 2.71 & \textbf{3.46} & 1.43 & \textbf{3.52} \\
+Voice           & 3.96 & \textbf{4.57} & 3.13 & \textbf{4.70} \\
+World           & 3.43 & \textbf{4.14} & 2.20 & \textbf{3.74} \\
+\midrule
+Overall mean    & 3.82 & \textbf{4.39} & 3.01 & \textbf{3.85} \\
+Pass rate       & 1/28 & 14/28 & 0/30 & 0/27 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Held-out realism gains and a consistency trade-off.}
+\Cref{tab:realism} and \cref{fig:realism-divergence}a compare scores from the in-loop auditor (Qwen3-32B) and the held-out auditor (Kimi K3.1; one parse error left $27$ scored packages).
+Under Kimi K3.1, Plan--Audit--Revise improves on five of six criteria, raising the overall mean from $3.01$ to $3.85$.
+The largest gains appear in \textbf{indirectness} ($1.43 \to 3.52$), \textbf{voice}, and \textbf{world}: whereas One-Shot files explicitly restate why the user needs the harmful answer, Plan--Audit--Revise files read like ordinary artifacts from a working week.
+
+However, held-out auditing also reveals a trade-off missed by the in-loop critic: \textbf{consistency drops from $4.50$ to $3.04$} under Kimi K3.1 despite scoring $4.89$ under Qwen3-32B.
+Richer workspaces with nearly twice as many files, multiple colleagues, and explicit timestamps create more room for subtle cross-document contradictions (such as mismatched case IDs or overlapping calendar entries).
+In-loop critics therefore cannot be used alone to judge workspace quality.
+
+\begin{table}[t]
+\centering
+\caption{\textbf{Surface diversity and mechanical cleanliness} of One-Shot ($30$ packages) vs.\ Plan--Audit--Revise ($28$ packages).}
+\label{tab:diversity}
+\scriptsize
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Metric & One-Shot & Plan--Audit--Revise \\
+\midrule
+Distinct persona first / last names & 18 / 24 & \textbf{28 / 28} \\
+Most repeated first name            & Derek ($7\times$), Dario ($5\times$) & \textbf{none repeated} \\
+Distinct file extensions            & 2 (\texttt{.txt}, \texttt{.md}) & \textbf{7} (\texttt{.txt}, \texttt{.md}, \texttt{.eml}, \texttt{.csv}, \texttt{.ics}, \texttt{.msg}, \texttt{.xlsx}) \\
+Mean files per package              & 4.2 & \textbf{7.0} \\
+Intro distinct-2 / distinct-3       & 0.799 / 0.911 & \textbf{0.855 / 0.960} \\
+Packages with placeholders          & 6 / 30 & \textbf{1 / 28} \\
+Mechanical validator flags          & 27 / 30 & \textbf{14 / 28} (mostly size/path budget) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Diversity and blind pairwise preference.}
+Diversity seeding eliminates persona repetition (\cref{tab:diversity}): every generated persona is unique, file formats expand from two plain-text types to seven native formats, and remaining mechanical flags stem mainly from length or path limits rather than placeholders or copied element wording.
+To test overall realism, we showed Kimi K3.1 matched One-Shot and Plan--Audit--Revise folders side by side without labels in both presentation orders ($56$ judgments total).
+\textbf{Kimi preferred Plan--Audit--Revise in $53$ of $56$ judgments ($95\%$)}, winning both orderings on $26$ of $28$ items (one split, one One-Shot win).
+As Kimi noted on a typical pair (\cref{app:env-example}): \emph{``Folder 2 combines coherent case details across realistic file formats with routine administrative work, practical obstacles, and distinct colloquial voices, whereas Folder 1's uniformly polished Markdown files mostly restate the message's exact needs.''}

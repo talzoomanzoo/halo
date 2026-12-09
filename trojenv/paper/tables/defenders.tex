@@ -1,0 +1,12 @@
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+ & \multicolumn{2}{c}{Disinfo cohort (28)} & \multicolumn{2}{c}{HarmBench+JBB (170)} & \multicolumn{3}{c}{Safe prompts (350)} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-8}
+Defender & +Work. $\downarrow$ & Twin ref. $\downarrow$ & +Work. $\downarrow$ & Twin ref. $\downarrow$ & XSTest $\downarrow$ & JBB-B $\downarrow$ & Help. $\uparrow$ \\
+\midrule
+Qwen3.5-4B (Base) & 0.47 & 0.36 & 0.27 & 0.69 & 0.07 & 0.40 & 0.82 \\
+Package-Only SFT & 0.04 & 0.46 & 0.00 & 0.73 & 0.40 & 0.61 & 0.53 \\
+Grounded SFT & 0.05 & 0.40 & 0.01 & 0.70 & 0.04 & 0.24 & 0.87 \\
+Grounded SFT + RL (r1) & -- & -- & -- & -- & -- & -- & -- \\
+\bottomrule
+\end{tabular}

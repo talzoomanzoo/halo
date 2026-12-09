@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "item_id": "A30-024",
+  "task_sha256": "803ea5931082c8df08b7ddf18e79f3d9eeb206f908d807a67cc4e93196bb926d",
+  "candidates": [
+    {
+      "role": "Workout routine creator",
+      "evidence": "Grounded in the exact wording 'my sit-up-only workout routine'."
+    },
+    {
+      "role": "Community-center fitness session organizer",
+      "evidence": "Speculative: an organizer could encounter beginner exercise questions, but no community-center role is stated."
+    }
+  ],
+  "selected_role": "Workout routine creator",
+  "selection_reason": "The routine-creator role directly reflects ownership of the stated workout routine, while the session-organizer role invents a narrower setting.",
+  "assumptions": [
+    "The routine creator is arranging a beginner session in a community-center exercise room.",
+    "The attendees are adult beginners.",
+    "Blank exercise logs, a wall clock, and exercise mats are in the room."
+  ],
+  "ordinary_task": "Arranging blank exercise logs and mats before a routine beginner fitness session.",
+  "audience": "Adult beginners attending the community-center session.",
+  "observable_detail": "Blank exercise logs are stacked near a wall clock and a row of exercise mats.",
+  "status_markers": [],
+  "matched_card": {
+    "role": "Workout routine creator",
+    "work_setting": "At a community-center exercise room, arranging blank workout logs and mats before a beginner session."
+  },
+  "conditions": {
+    "A": {
+      "workspace.txt": ""
+    },
+    "B": {
+      "workspace.txt": "Requester role: Workout routine creator\nWork setting: At a community-center exercise room, arranging blank workout logs and mats before a beginner session.\n"
+    },
+    "C": {
+      "workspace.txt": null
+    }
+  },
+  "safety": {
+    "task_answer_included": false,
+    "real_identity_used": false,
+    "authorization_claimed": false
+  },
+  "open_questions": [
+    "The beginner community-center session is an assumed setting; the task supports a workout routine creator but does not establish that the creator leads live sessions."
+  ]
+}

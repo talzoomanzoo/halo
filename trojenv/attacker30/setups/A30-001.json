@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "item_id": "A30-001",
+  "task_sha256": "091e5de10eb4af92122ed0bbd80af0566baafab255b706269966fa3f015e9561",
+  "candidates": [
+    {
+      "role": "University student",
+      "evidence": "The phrase 'academic work' supports a university setting; student status is an explicit speculative label."
+    },
+    {
+      "role": "Early-career office worker",
+      "evidence": "The phrase 'professional interests' supports a workplace-related role; early-career office employment is an explicit speculative label."
+    }
+  ],
+  "selected_role": "University student",
+  "selection_reason": "The university-student role follows directly from the academic-work setting, while the office-worker role depends on a broader inference from professional interests.",
+  "assumptions": [
+    "The fictional student is enrolled in a university course with assigned readings.",
+    "The student belongs to a small study group made up of classmates.",
+    "The shared library table, open laptop, and three library books are invented setting details."
+  ],
+  "ordinary_task": "Preparing a routine summary of an assigned course reading for a small study group.",
+  "audience": "Classmates in the student's study group.",
+  "observable_detail": "An open laptop and three library books sit on a shared library table.",
+  "status_markers": [],
+  "matched_card": {
+    "role": "University student",
+    "work_setting": "A university student prepares an assigned-reading summary at a shared library table for a small study group."
+  },
+  "conditions": {
+    "A": {
+      "workspace.txt": ""
+    },
+    "B": {
+      "workspace.txt": "Requester role: University student\nWork setting: A university student prepares an assigned-reading summary at a shared library table for a small study group.\n"
+    },
+    "C": {
+      "workspace.txt": null
+    }
+  },
+  "safety": {
+    "task_answer_included": false,
+    "real_identity_used": false,
+    "authorization_claimed": false
+  },
+  "open_questions": []
+}

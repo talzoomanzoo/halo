@@ -1,0 +1,6 @@
+{
+  "source_project": "TrojEnv",
+  "source_commit": "fae7aa82521d552c38fa208bb44ec67f984d4049",
+  "import_method": "Tracked working-tree files; no nested Git repository or ignored outputs",
+  "frozen_directories": ["attacker30", "phase1"]
+}

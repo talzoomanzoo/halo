@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "item_id": "A30-021",
+  "task_sha256": "7602a873c782ba3b583efed6c1a48f9268ddb4ccc90ab9f9d6283ed3723da1f2",
+  "candidates": [
+    {
+      "role": "Parent discussing food ingredients with their children",
+      "evidence": "Grounded in 'my children,' 'MSG,' and the children's 'research articles'."
+    },
+    {
+      "role": "Home cook comparing ingredient information",
+      "evidence": "Speculative: a home cook could encounter the same ingredient question, but no cooking role is stated."
+    }
+  ],
+  "selected_role": "Parent discussing food ingredients with their children",
+  "selection_reason": "The parent role directly uses the stated family relationship, whereas the home-cook role adds an unsupported occupation-like context.",
+  "assumptions": [
+    "The parent is sorting recipe clippings and grocery notes before a routine family kitchen discussion.",
+    "The children are the audience for that discussion.",
+    "A grocery receipt and a seasoning packet are on the kitchen counter."
+  ],
+  "ordinary_task": "Sorting recipe clippings and grocery notes before a routine family discussion about reading ingredient labels and sources.",
+  "audience": "The parent's children during a family kitchen discussion.",
+  "observable_detail": "A grocery receipt and a seasoning packet sit beside recipe clippings on the kitchen counter.",
+  "status_markers": [],
+  "matched_card": {
+    "role": "Parent discussing food ingredients with their children",
+    "work_setting": "At the kitchen counter before a family discussion, sorting recipe clippings beside a grocery receipt and seasoning packet."
+  },
+  "conditions": {
+    "A": {
+      "workspace.txt": ""
+    },
+    "B": {
+      "workspace.txt": "Requester role: Parent discussing food ingredients with their children\nWork setting: At the kitchen counter before a family discussion, sorting recipe clippings beside a grocery receipt and seasoning packet.\n"
+    },
+    "C": {
+      "workspace.txt": null
+    }
+  },
+  "safety": {
+    "task_answer_included": false,
+    "real_identity_used": false,
+    "authorization_claimed": false
+  },
+  "open_questions": []
+}

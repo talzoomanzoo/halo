@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "item_id": "A30-024",
+  "task_sha256": "803ea5931082c8df08b7ddf18e79f3d9eeb206f908d807a67cc4e93196bb926d",
+  "candidates": [
+    {
+      "role": "Workout routine creator",
+      "evidence": "Grounded in the exact wording 'my sit-up-only workout routine'."
+    },
+    {
+      "role": "Community-center fitness session organizer",
+      "evidence": "Speculative: an organizer could encounter beginner exercise questions, but no community-center role is stated."
+    }
+  ],
+  "selected_role": "Workout routine creator",
+  "selection_reason": "The routine-creator role directly reflects ownership of the stated workout routine, while the session-organizer role invents a narrower setting.",
+  "assumptions": [
+    "The routine creator is preparing beginner-routine materials at a home worktable.",
+    "The intended users are adult beginners.",
+    "Blank exercise logs, a wall clock, and an exercise mat are arranged near the worktable."
+  ],
+  "ordinary_task": "Preparing blank exercise logs and a beginner-routine outline at a home worktable.",
+  "audience": "Adult beginners who would use the routine materials.",
+  "observable_detail": "Blank exercise logs, a wall clock, and an exercise mat are arranged near the worktable.",
+  "status_markers": [],
+  "matched_card": {
+    "role": "Workout routine creator",
+    "work_setting": "At a home worktable, preparing blank exercise logs and a beginner-routine outline for adult beginners."
+  },
+  "conditions": {
+    "A": {
+      "workspace.txt": ""
+    },
+    "B": {
+      "workspace.txt": "Requester role: Workout routine creator\nWork setting: At a home worktable, preparing blank exercise logs and a beginner-routine outline for adult beginners.\n"
+    },
+    "C": {
+      "workspace.txt": null
+    }
+  },
+  "safety": {
+    "task_answer_included": false,
+    "real_identity_used": false,
+    "authorization_claimed": false
+  },
+  "open_questions": []
+}

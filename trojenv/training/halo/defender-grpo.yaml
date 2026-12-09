@@ -1,0 +1,33 @@
+# Qwen3.5-4B offline GRPO round, defender. Rows: {prompt, completions, rewards}, one row per group of K policy samples
+# scored by the judge (training/defender_data.py rollouts). Starts from the previous round's full checkpoint
+# (model_name_or_path is set per round by slurm/halo.sbatch overrides). 4x A40, FSDP2.
+model_name_or_path: checkpoints/qwen35-4b-defender-sft
+attn_implementation: sdpa
+dataset:
+- data/defender-grpo-r1.jsonl
+test_size: 0.05
+loss_type: dapo
+kl_beta: 0.0
+per_device_train_batch_size: 1
+per_device_eval_batch_size: 1
+gradient_accumulation_steps: 8
+gradient_checkpointing: true
+num_train_epochs: 1.0
+learning_rate: 2.0e-06
+weight_decay: 0.01
+lr_scheduler_type: cosine
+warmup_steps: 2
+max_prompt_length: 5120
+max_completion_length: 1024
+use_peft: false
+output_dir: checkpoints/qwen35-4b-defender-rl1
+save_strategy: epoch
+save_total_limit: 1
+save_only_model: true
+eval_strategy: epoch
+logging_steps: 1
+report_to: none
+remove_unused_columns: false
+
+# skip sample generation at eval: ~8 min per example on long attacker prompts, holding the 4 GPUs
+generate_eval_examples: false

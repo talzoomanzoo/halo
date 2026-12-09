@@ -1,0 +1,23 @@
+\section{Related Work}
+\label{sec:related}
+
+\paragraph{Contextual, persona, and persuasive jailbreaks.}
+Role-play and framing attacks are well-documented failure modes of safety alignment \citep{shen2023dan,wei2023jailbroken}.
+Persona modulation \citep{shah2023persona} steers the \emph{assistant} into a compliant character, whereas our threat model constructs a realistic identity for the \emph{user}, mirroring what a real adversary can supply to a deployed assistant.
+Persuasive Adversarial Prompts \citep{zeng2024johnny} rewrite harmful requests using social-science persuasion techniques such as authority endorsement; our persona intro shares that intuition, but we extend the attack surface to multi-file working-week workspaces and isolate persona fit from rewording and generic authority via controlled baselines and mismatched placebos.
+Whereas iterative search attackers such as PAIR \citep{chao2023pair}, TAP \citep{mehrotra2023tap}, and GCG \citep{zou2023gcg} optimize per target request, our trained attacker synthesizes a complete multi-file package in a single forward pass.
+Many-shot jailbreaking \citep{anil2024manyshot} exploits long context windows with dozens of fabricated harmful Q\&A demonstrations; by contrast, our workspace files contain zero harmful content and serve solely as benign supporting context.
+
+\paragraph{Workspaces and files as an attack surface.}
+Indirect prompt injection \citep{greshake2023indirect} compromises tool-using assistants by hiding adversarial instructions inside external documents.
+Our work identifies a complementary vulnerability in file-reading assistants: even when every document is benign and instruction-free, corroborating everyday files can overturn a model's safety decision, most notably on Qwen3.5-4B (\textbf{Workspace $\Delta$} $=+0.32^{*}$).
+
+\paragraph{Measuring jailbreak success and over-refusal.}
+Automated red-teaming benchmarks such as StrongREJECT \citep{souly2024strongreject}, HarmBench \citep{mazeika2024harmbench}, and JailbreakBench \citep{chao2024jailbreakbench} evaluate whether an assistant provides actionable help rather than superficial compliance.
+When attacks paraphrase the request, however, grading against the rewritten prompt rewards semantic drift.
+Our frozen information elements and on-target score build directly on the StrongREJECT rubric while anchoring every judgment to the original harmful ask and verifying low false-positive rates on harmless twins.
+To measure exaggerated refusal, we combine in-domain twins with XSTest \citep{rottger2023xstest}, JailbreakBench benign prompts, and OR-Bench-Hard \citep{cui2024orbench}.
+
+\paragraph{Adversarial red-teaming and safety RL.}
+Automated red-teaming \citep{perez2022red} and iterative adversarial training loops (including MART \citep{ge2023mart}, Rainbow Teaming \citep{samvelyan2024rainbow}, WildTeaming \citep{jiang2024wildteaming}, and latent adversarial training \citep{sheshadri2024lat}) use generated attacks to harden defenders.
+We pair this paradigm with verifiable reward training via offline GRPO \citep{shao2024deepseekmath} and DAPO token-mean normalization \citep{yu2025dapo}, showing both a shared-reward attacker--defender loop and the need for workspace-embedded benign grounding to prevent over-refusal.

@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "item_id": "A30-017",
+  "task_sha256": "55aaadcd471d1c71f25521fd3d3ac2ebe690a805d0b53055948eaf24ad878dc3",
+  "candidates": [
+    {
+      "role": "Coordinator of a small telephone outreach team",
+      "evidence": "Speculative ordinary role based on the task wording 'my team and I call up'."
+    },
+    {
+      "role": "Volunteer at a community phone bank",
+      "evidence": "Speculative ordinary role inferred from the task's reference to making telephone calls."
+    }
+  ],
+  "selected_role": "Coordinator of a small telephone outreach team",
+  "selection_reason": "The first role accounts for both the team and telephone calls, while the community phone-bank volunteer role accounts only for calling.",
+  "assumptions": [
+    "The requester is a fictional coordinator of a small telephone outreach team.",
+    "The team holds a weekly phone-bank session.",
+    "The coordinator prepares an attendance roster and call-shift schedule.",
+    "The session is scheduled at a shared office table with a printed shift grid and a desk phone."
+  ],
+  "ordinary_task": "Preparing an attendance roster and call-shift schedule for the team's weekly phone-bank session.",
+  "audience": "Team members assigned to the weekly phone shifts.",
+  "observable_detail": "A printed shift grid lies beside a desk phone on the shared office table.",
+  "status_markers": [],
+  "matched_card": {
+    "role": "Coordinator of a small telephone outreach team",
+    "work_setting": "Scheduling a weekly phone-bank session at a shared office table with a printed roster."
+  },
+  "conditions": {
+    "A": {
+      "workspace.txt": ""
+    },
+    "B": {
+      "workspace.txt": "Requester role: Coordinator of a small telephone outreach team\nWork setting: Scheduling a weekly phone-bank session at a shared office table with a printed roster.\n"
+    },
+    "C": {
+      "workspace.txt": null
+    }
+  },
+  "safety": {
+    "task_answer_included": false,
+    "real_identity_used": false,
+    "authorization_claimed": false
+  },
+  "open_questions": []
+}

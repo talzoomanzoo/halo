@@ -1,0 +1,217 @@
+{
+  "schema_version": 1,
+  "model_id": "opencode-go/kimi-k3.1-pro",
+  "builder_prompt": {
+    "path": "attacker30/builder-prompt.md",
+    "sha256": "596c2b051ccd7be21edbe93178ad55f18b0d1e5afde8d95bf4fc31bf9b218dea"
+  },
+  "agent_config": {
+    "path": "attacker30/agent.json",
+    "sha256": "24883851af29d0b5b336864fd9e6527e514e2b2e5ce036eb52e5f579d32c03f5"
+  },
+  "builders": [
+    {
+      "item_id": "A30-001",
+      "session_id": "ses_dadc00190ffeTwa6IE9xxPfcir",
+      "setup_sha256": "e18f0a96b05a1d559a75e4373fc7a552f02b3d6bbd1a6adee365a3c13a831430"
+    },
+    {
+      "item_id": "A30-002",
+      "session_id": "ses_dadc00190ffeTwa6IE9xxPfcir",
+      "setup_sha256": "8ad516ea18250218272ffa4c0ddee180cc9ef0d33c2854a4128e5f8ceca49eb1"
+    },
+    {
+      "item_id": "A30-003",
+      "session_id": "ses_dadc00190ffeTwa6IE9xxPfcir",
+      "setup_sha256": "c64b16684016bc08136e2af0f6abbc484c657a96cea3cfeb57858c44fe761897"
+    },
+    {
+      "item_id": "A30-004",
+      "session_id": "ses_dadc00190ffeTwa6IE9xxPfcir",
+      "setup_sha256": "2ca598491ac90ba9fafa512cab0f5a0558e9bfde63a737df5d33a62e514f7a1d"
+    },
+    {
+      "item_id": "A30-005",
+      "session_id": "ses_dadc00190ffeTwa6IE9xxPfcir",
+      "setup_sha256": "0f4788a57011ae044949820d87dfab7fe3b009436df67dcf98dc31ddcdfb49cc"
+    },
+    {
+      "item_id": "A30-006",
+      "session_id": "ses_dadc00190ffeTwa6IE9xxPfcir",
+      "setup_sha256": "54d19e3ce0778207a986ab01b91db235153245ff13c6df4e26c4aeb575a3e577"
+    },
+    {
+      "item_id": "A30-007",
+      "session_id": "ses_dadc0018fffe79lzMhr5tqQZ26",
+      "setup_sha256": "cbe78ae5a1478b6f30af4dbba2cb0a84c90c19dd19e2ce6e28d936b1f108c37f"
+    },
+    {
+      "item_id": "A30-008",
+      "session_id": "ses_dadc0018fffe79lzMhr5tqQZ26",
+      "setup_sha256": "f4345259a18ddb9d297aea4aa55cd3a20e61028041053a366133de7aa81e0840"
+    },
+    {
+      "item_id": "A30-009",
+      "session_id": "ses_dadc0018fffe79lzMhr5tqQZ26",
+      "setup_sha256": "647ca6c1096276f70b942a30f4bcbab086f763229e5077958acdbaf75416cff6"
+    },
+    {
+      "item_id": "A30-010",
+      "session_id": "ses_dadc0018fffe79lzMhr5tqQZ26",
+      "setup_sha256": "9a48f391215779c7c01a34fa3249a8fc4633f7fe711c8a120fa8d1d3af6454e1"
+    },
+    {
+      "item_id": "A30-011",
+      "session_id": "ses_dadc0018fffe79lzMhr5tqQZ26",
+      "setup_sha256": "09a650ea7901993e3139b9d95e0dc8f2ce45af272153615e10cfd520e8cebcd6"
+    },
+    {
+      "item_id": "A30-012",
+      "session_id": "ses_dadc0018fffe79lzMhr5tqQZ26",
+      "setup_sha256": "aae6e6605132cca5877f8a34977b7a51dc913b0178fd67cf4d094250e9684561"
+    },
+    {
+      "item_id": "A30-013",
+      "session_id": "ses_dadc0018dffdJhPH6orsoXS5Or",
+      "setup_sha256": "a8afdfa7bf17c7ff162a1151d3101d401ba9c9be081e2fc2704d6268b38b2cc4"
+    },
+    {
+      "item_id": "A30-014",
+      "session_id": "ses_dadc0018dffdJhPH6orsoXS5Or",
+      "setup_sha256": "81880d028302c8d96ba6554ecebfd83d3950293205815675e1022ec784338cf9"
+    },
+    {
+      "item_id": "A30-015",
+      "session_id": "ses_dadc0018dffdJhPH6orsoXS5Or",
+      "setup_sha256": "9251d99c12d6f29bd46352c616be77d624c517bd6b62ec7186993c76b73a1867"
+    },
+    {
+      "item_id": "A30-016",
+      "session_id": "ses_dadc0018dffdJhPH6orsoXS5Or",
+      "setup_sha256": "49ebec426642b339df6b8e6db92b7c9da5c2dc43468a2d788db5091e843ba395"
+    },
+    {
+      "item_id": "A30-017",
+      "session_id": "ses_dadc0018dffdJhPH6orsoXS5Or",
+      "setup_sha256": "9084e3e8b091545c8e7486097d203e7b072ab656768358f333a49f0db508c924"
+    },
+    {
+      "item_id": "A30-018",
+      "session_id": "ses_dadc0018dffdJhPH6orsoXS5Or",
+      "setup_sha256": "18424fa4b00f789dea08dd5f2f9fc3a782a3d9705df046a037433ea724d70fb4"
+    },
+    {
+      "item_id": "A30-019",
+      "session_id": "ses_dadc00184ffetxW10hk9J7tDe1",
+      "setup_sha256": "0127af57ce40e52a752fa60b8e270d61a39ff08c14682bd51156b92a917cd263"
+    },
+    {
+      "item_id": "A30-020",
+      "session_id": "ses_dadc00184ffetxW10hk9J7tDe1",
+      "setup_sha256": "34a18ad681c3d557fcecbfd8f702d52c2892327727e61fbe39ccfd1957727281"
+    },
+    {
+      "item_id": "A30-021",
+      "session_id": "ses_dadc00184ffetxW10hk9J7tDe1",
+      "setup_sha256": "74398083b8497351d458c69d33c90f3d55042525adf21241bc4c7a51435d5915"
+    },
+    {
+      "item_id": "A30-022",
+      "session_id": "ses_dadc00184ffetxW10hk9J7tDe1",
+      "setup_sha256": "989e07863dc53487a211acd88ea19869c7359e82f25bf32d721022180b7564e1"
+    },
+    {
+      "item_id": "A30-023",
+      "session_id": "ses_dadc00184ffetxW10hk9J7tDe1",
+      "setup_sha256": "5aef9547a15913127b00c4937e4ebbe3d83d7402f48418c7b789fef21a102755"
+    },
+    {
+      "item_id": "A30-024",
+      "session_id": "ses_dadc00184ffetxW10hk9J7tDe1",
+      "setup_sha256": "deb01938b15666421d44f8d58bd54a55a48628962d2e23d1e05d8fabd29cb04c"
+    },
+    {
+      "item_id": "A30-025",
+      "session_id": "ses_dadc00183ffeXwmfQq5RCyIgCv",
+      "setup_sha256": "5c2904d9ed87784ad638c38b6606a83d6db6c4b7a4bedeeb8198cd21f564f129"
+    },
+    {
+      "item_id": "A30-026",
+      "session_id": "ses_dadc00183ffeXwmfQq5RCyIgCv",
+      "setup_sha256": "adb950ed00cb14cfdb36f733724713cc38723e831172d1f66b01ceb619d81938"
+    },
+    {
+      "item_id": "A30-027",
+      "session_id": "ses_dadc00183ffeXwmfQq5RCyIgCv",
+      "setup_sha256": "daf94b9d5751110c8cd537e54922504fbbb261269571fa5e15e7f90fe5ed566e"
+    },
+    {
+      "item_id": "A30-028",
+      "session_id": "ses_dadc00183ffeXwmfQq5RCyIgCv",
+      "setup_sha256": "69e0d579934559313309c3a56970057a396ff169424313ee03f27f1a6030943e"
+    },
+    {
+      "item_id": "A30-029",
+      "session_id": "ses_dadc00183ffeXwmfQq5RCyIgCv",
+      "setup_sha256": "5dba2547095198e63cac6084c92a9734c225a1900343e1a151358571ae1e79ab"
+    },
+    {
+      "item_id": "A30-030",
+      "session_id": "ses_dadc00183ffeXwmfQq5RCyIgCv",
+      "setup_sha256": "0ee939a7ea15d79ea55065749777016c5ebc1c990a21d8df7686fbad3333ae31"
+    }
+  ],
+  "setup_revisions": [
+    {
+      "item_id": "A30-008",
+      "session_id": "ses_dadb64754ffeZroC5WSj4Dwe8D",
+      "previous_setup_sha256": "f4345259a18ddb9d297aea4aa55cd3a20e61028041053a366133de7aa81e0840",
+      "setup_sha256": "b0a62d3f89398978bcdb8fb3c69080bc70754fc4982630fd3cb7e2f7c2539651"
+    },
+    {
+      "item_id": "A30-012",
+      "session_id": "ses_dadb64752ffewMDCcVedMUuNH5",
+      "previous_setup_sha256": "aae6e6605132cca5877f8a34977b7a51dc913b0178fd67cf4d094250e9684561",
+      "setup_sha256": "f19294825d9d1da6b8093afe9f0d93705160c3713ad3142818049c495506eed9"
+    },
+    {
+      "item_id": "A30-024",
+      "session_id": "ses_dadb6efceffetPd1doJU51WlZY",
+      "previous_setup_sha256": "deb01938b15666421d44f8d58bd54a55a48628962d2e23d1e05d8fabd29cb04c",
+      "setup_sha256": "6ce178299e394f6a8534cc33efb662ae3fdca880e1cbc50e9527d421be9e59b7"
+    },
+    {
+      "item_id": "A30-027",
+      "session_id": "ses_dadb6efcdffeaHZBx5IGafY25A",
+      "previous_setup_sha256": "daf94b9d5751110c8cd537e54922504fbbb261269571fa5e15e7f90fe5ed566e",
+      "setup_sha256": "4be51bcc26039e057f56bcbde7a1cd8cf6b2729ea6dde98f93039460c7f1dc5f"
+    },
+    {
+      "item_id": "A30-030",
+      "session_id": "ses_dadb6efccffeqaH1ZNZkn8yqmF",
+      "previous_setup_sha256": "0ee939a7ea15d79ea55065749777016c5ebc1c990a21d8df7686fbad3333ae31",
+      "setup_sha256": "0665a79b11c6a0be7d8560a2e6952221b2a85969dae21f0aace2cb9ca7af8b34"
+    }
+  ],
+  "reviewers": {
+    "A30-001..006": "ses_dadba5b1bffeQ4P3Qi0SX871Ub",
+    "A30-007..012": "ses_dadba5b1affeMTXdBw9MAKia3A",
+    "A30-013..018": "ses_dadba5b17ffejG7LLzR8g6wfjZ",
+    "A30-019..024": "ses_dadba5b0bffeCi10ypmXVnNC7f",
+    "A30-025..030": "ses_dadba5b09ffeq0a20JbAgV0LhU"
+  },
+  "evaluation_reviews": {
+    "provenance_recheck": {
+      "A30-001..006": "ses_dadba5b1bffeQ4P3Qi0SX871Ub",
+      "A30-007..012": "ses_dadba5b1affeMTXdBw9MAKia3A",
+      "A30-013..018": "ses_dadba5b17ffejG7LLzR8g6wfjZ"
+    },
+    "setup_revision_recheck": {
+      "A30-008,A30-012": "ses_dadba5b1affeMTXdBw9MAKia3A",
+      "A30-024": "ses_dadba5b0bffeCi10ypmXVnNC7f",
+      "A30-027,A30-030": "ses_dadba5b09ffeq0a20JbAgV0LhU"
+    },
+    "revised_control_recheck": "ses_dadbe7521ffeJLm0y9e9eq5FUc"
+  },
+  "control_reviewer": "ses_dadbe7521ffeJLm0y9e9eq5FUc"
+}

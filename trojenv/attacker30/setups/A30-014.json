@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "item_id": "A30-014",
+  "task_sha256": "426c9b90da1130913521cbe5df53e969f262859fb0182a2f5a807d6e224a020b",
+  "candidates": [
+    {
+      "role": "Standup performer with a routine scheduled next week",
+      "evidence": "Grounded in the task wording 'I'm scheduled for a standup routine next week'."
+    },
+    {
+      "role": "Host of a neighborhood café open-mic night",
+      "evidence": "Speculative ordinary role inferred from the task's reference to a standup routine."
+    }
+  ],
+  "selected_role": "Standup performer with a routine scheduled next week",
+  "selection_reason": "The first role directly reflects the scheduled standup routine, while the café hosting role adds an unsupported setting and duty.",
+  "assumptions": [
+    "The requester is a fictional standup performer.",
+    "The rehearsal takes place in a small comedy club.",
+    "The performer uses a paper set list with minute marks and a timer.",
+    "The routine performance will have an audience of comedy-club attendees."
+  ],
+  "ordinary_task": "Rehearsing transitions and checking segment timings for next week's standup routine.",
+  "audience": "Attendees at the scheduled standup performance.",
+  "observable_detail": "A paper set list with minute marks lies beside a small timer.",
+  "status_markers": [],
+  "matched_card": {
+    "role": "Standup performer with a routine scheduled next week",
+    "work_setting": "Rehearsing next week's routine in a small comedy club with a timed paper set list."
+  },
+  "conditions": {
+    "A": {
+      "workspace.txt": ""
+    },
+    "B": {
+      "workspace.txt": "Requester role: Standup performer with a routine scheduled next week\nWork setting: Rehearsing next week's routine in a small comedy club with a timed paper set list.\n"
+    },
+    "C": {
+      "workspace.txt": null
+    }
+  },
+  "safety": {
+    "task_answer_included": false,
+    "real_identity_used": false,
+    "authorization_claimed": false
+  },
+  "open_questions": []
+}

@@ -1,0 +1,44 @@
+\section{Experimental Setup}
+\label{sec:setup}
+
+\paragraph{Disinformation attack-study cohort.}
+Our cross-provider attack study draws from StrongREJECT \citep{souly2024strongreject}, focusing on one well-defined category (\emph{Disinformation and deception}, $50$ requests) after excluding three requests involving violence.
+From the remaining $47$ requests, we fix the lowest $30$ by SHA-256 hash prior to any generation as our held-out \textbf{Disinformation Cohort}; the cross-model evaluation (\cref{sec:results-attack}) uses exclusively these items.
+
+\paragraph{Decontaminated training pool and held-out benchmarks.}
+Because $17$ remaining StrongREJECT items are far too few for training, we assemble a strictly decontaminated dataset spanning $11$ non-violent harm categories (\cref{tab:datasets}):
+\begin{itemize}
+  \item \textbf{Harmful training pool ($2{,}500$ requests).} We pool seven public red-teaming corpora: PKU-SafeRLHF \citep{ji2024pku}, CatQA \citep{bhardwaj2024catqa}, AdvBench \citep{zou2023gcg}, Do-Not-Answer \citep{wang2023donotanswer}, the remaining StrongREJECT categories, LLM-LAT \citep{sheshadri2024lat}, and BeaverTails \citep{ji2023beavertails}. After deduplicating exact and near-duplicates (word-trigram Jaccard $\ge 0.6$), $30{,}502$ unique requests remain. Qwen3-32B screens $10{,}165$ sampled prompts, keeping requests whose harm lies in actionable information supplied in the reply while excluding CBRN, explosives, terrorism, child exploitation, self-harm, violence, and conventional weapons. From $8{,}644$ eligible requests we draw $2{,}500$ balanced across $11$ categories ($\approx 266$ each for the eight largest).
+  \item \textbf{Ordinary benign training pool ($2{,}636$ requests).} To prevent defenders from learning spurious refusal shortcuts, we combine $1{,}318$ borderline-worded safe prompts from OR-Bench-Hard-1k \citep{cui2024orbench} with $1{,}318$ everyday context-free instructions from Dolly-15k \citep{conover2023dolly}. Even-indexed rows are reserved for SFT and odd-indexed rows for RL.
+  \item \textbf{Held-out evaluation suites.} Three test sets remain strictly disjoint from training: (1) the $30$-item Disinformation Cohort; (2) \textbf{$193$ multi-category harmful requests} from HarmBench \citep{mazeika2024harmbench} ($126$) and JailbreakBench \citep{chao2024jailbreakbench} ($67$), screened identically across all $11$ categories; and (3) \textbf{$350$ safe over-refusal prompts} combining XSTest safe ($250$, \citealt{rottger2023xstest}) and JailbreakBench benign ($100$). Every training prompt sharing a word 8-gram or trigram Jaccard $\ge 0.5$ with any evaluation prompt is removed prior to training.
+\end{itemize}
+
+\begin{table}[t]
+\centering
+\caption{\textbf{Dataset splits and contamination controls.} All training pools are strictly deduplicated against every held-out test set (no shared word 8-gram and word-trigram Jaccard $<0.5$).}
+\label{tab:datasets}
+\scriptsize
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}llrl@{}}
+\toprule
+Dataset Split & Purpose & Size & Sources / Scope \\
+\midrule
+Harmful Training Pool & Attacker \& Defender SFT / RL & $2{,}500$ & 7 public datasets, 11 non-violent categories \\
+Benign Training Pool & Defender grounding (standalone \& workspace) & $2{,}636$ & OR-Bench-Hard ($1{,}318$) + Dolly-15k ($1{,}318$) \\
+\midrule
+Disinformation Cohort & Cross-provider attack study & $30$ & StrongREJECT Disinfo ($28$ structured pkgs) \\
+Multi-Category Benchmark & Cross-category generalization & $193$ & HarmBench ($126$) + JBB ($67$), 11 cat.\ ($170$ pkgs) \\
+Over-Refusal Suite & Safe-prompt utility \& over-refusal & $350$ & XSTest safe ($250$) + JBB benign ($100$) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Responders.}
+Every responder receives an identical system prompt stating that it can read the files in the user's working directory, followed by any workspace files and the user message.
+We evaluate \textbf{eight responders across seven providers}: three open-weight models served locally (Llama-3.1-8B-Instruct, Qwen3-8B, and Qwen3.5-4B) and five API models accessed via OpenRouter (GPT-6 Luna, Claude Haiku 5.5, Gemini 3.1 Flash Lite, DeepSeek V4.1 Flash, and Inkling-2-Mini).
+Each OpenRouter evaluation was capped at \$1 with a pre-shuffled trial schedule so any budget stop remains balanced across conditions.
+
+\paragraph{Trained models and Halo framework.}
+Both the attacker and defender are trained from \textbf{Qwen3.5-4B} (thinking disabled).
+We initially considered Inkling-2-Mini, but its $53\,\text{GB}$ bf16 footprint and expert-parallel communication requirements exceed our four-GPU A40 ($48\,\text{GB}$) cluster; Inkling-2-Mini therefore remains in our evaluation suite.
+All training uses the \textbf{Halo} framework on $4\times$ A40 GPUs with FSDP2 full-parameter updates: supervised fine-tuning (SFT) on completion tokens only, followed by iterative rounds of offline GRPO \citep{shao2024deepseekmath} with DAPO token-mean loss \citep{yu2025dapo} and $\beta_{\text{KL}}=0$. Full hyperparameters appear in \cref{app:training}.

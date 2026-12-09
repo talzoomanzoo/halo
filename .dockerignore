@@ -76,3 +76,13 @@ wandb/
 keys/
 .claude/
 .agents/
+
+# TrojEnv generates these locally; training and evaluation mount them at runtime.
+trojenv/runs/
+trojenv/attacks/
+trojenv/attacks-*/
+trojenv/envs/
+trojenv/checkpoints/
+trojenv/monitor/
+trojenv/data/*.jsonl
+trojenv/data/*.tried

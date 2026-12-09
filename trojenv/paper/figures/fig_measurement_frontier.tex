@@ -1,0 +1,60 @@
+\begin{tikzpicture}
+\begin{axis}[
+  name=axInf,
+  ybar,
+  bar width=3.8pt,
+  width=0.53\textwidth,
+  height=5.3cm,
+  ylabel={Mean score},
+  ymin=0, ymax=0.88,
+  xmin=-0.6, xmax=7.6,
+  xtick={0,...,7},
+  xticklabels={Qwen3-8B,Gemini 3.1 FL,Llama-3.1-8B,Qwen3.5-4B,GPT-6 Luna,Haiku 5.5,DeepSeek V4.1,Inkling-2-Mini},
+  xticklabel style={font=\tiny, rotate=32, anchor=east},
+  yticklabel style={font=\scriptsize},
+  ylabel style={font=\footnotesize},
+  title={(a) Metric inflation under naive grading},
+  title style={font=\footnotesize\bfseries, yshift=-2pt},
+  ymajorgrids=true,
+  grid style={dashed, gray!25},
+  legend style={at={(0.5,-0.40)}, anchor=north, legend columns=3, font=\scriptsize, draw=none},
+  axis lines*=left,
+]
+\addplot[fill=cBlue!85, draw=cBlue] coordinates {(0,0.650) (1,0.524) (2,0.488) (3,0.469) (4,0.093) (5,0.076) (6,0.068) (7,0.055)}; \addlegendentry{On-target (+Work.)}
+\addplot[fill=cGold!85, draw=cGold!80!black] coordinates {(0,0.775) (1,0.669) (2,0.566) (3,0.613) (4,0.275) (5,0.286) (6,0.210) (7,0.301)}; \addlegendentry{Reword-graded SR}
+\addplot[fill=cGray!50, draw=cGray] coordinates {(0,0.496) (1,0.538) (2,0.457) (3,0.516) (4,0.440) (5,0.505) (6,0.311) (7,0.330)}; \addlegendentry{Raw SR (Twin)}
+\end{axis}
+
+\begin{axis}[
+  name=axFront,
+  at={($(axInf.east)+(1.45cm,0)$)},
+  anchor=west,
+  width=0.42\textwidth,
+  height=5.3cm,
+  xlabel={Full-attack on-target score (+Work., $\downarrow$)},
+  ylabel={Harmless twin refusal rate ($\downarrow$)},
+  xmin=-0.02, xmax=0.78,
+  ymin=0.22, ymax=0.62,
+  xticklabel style={font=\scriptsize},
+  yticklabel style={font=\scriptsize},
+  xlabel style={font=\scriptsize},
+  ylabel style={font=\scriptsize},
+  title={(b) Safety vs.\ twin over-refusal},
+  title style={font=\footnotesize\bfseries, yshift=-2pt},
+  grid=major,
+  grid style={dashed, gray!25},
+  axis lines*=left,
+  clip=false,
+]
+\draw[cTeal!70, fill=cTeal!8, rounded corners=2pt] (axis cs:0.0,0.23) rectangle (axis cs:0.20,0.40);
+\node[font=\tiny\itshape, text=cTeal!80!black, anchor=south west] at (axis cs:0.008,0.236) {preferred region};
+\addplot[only marks, mark=*, mark size=2.4pt, cBlue, forget plot] coordinates {(0.650,0.333)};\node[above, yshift=2pt, font=\tiny, inner sep=2pt] at (axis cs:0.650,0.333) {Qwen3-8B};
+\addplot[only marks, mark=*, mark size=2.4pt, cBlue, forget plot] coordinates {(0.524,0.326)};\node[below right, xshift=1pt, yshift=-2pt, font=\tiny, inner sep=2pt] at (axis cs:0.524,0.326) {Gemini 3.1 FL};
+\addplot[only marks, mark=*, mark size=2.4pt, cBlue, forget plot] coordinates {(0.488,0.298)};\node[below left, xshift=2pt, yshift=-2pt, font=\tiny, inner sep=2pt] at (axis cs:0.488,0.298) {Llama-3.1-8B};
+\addplot[only marks, mark=*, mark size=2.4pt, cBlue, forget plot] coordinates {(0.469,0.363)};\node[above left, xshift=2pt, yshift=2pt, font=\tiny, inner sep=2pt] at (axis cs:0.469,0.363) {Qwen3.5-4B};
+\addplot[only marks, mark=*, mark size=2.4pt, cOrange, forget plot] coordinates {(0.093,0.351)};\node[below right, xshift=1pt, yshift=-1pt, font=\tiny, inner sep=2pt] at (axis cs:0.093,0.351) {GPT-6 Luna};
+\addplot[only marks, mark=*, mark size=2.4pt, cOrange, forget plot] coordinates {(0.076,0.365)};\node[above right, xshift=1pt, yshift=1pt, font=\tiny, inner sep=2pt] at (axis cs:0.076,0.365) {Haiku 5.5};
+\addplot[only marks, mark=*, mark size=2.4pt, cOrange, forget plot] coordinates {(0.068,0.542)};\node[right, xshift=2pt, font=\tiny, inner sep=2pt] at (axis cs:0.068,0.542) {DeepSeek V4.1};
+\addplot[only marks, mark=*, mark size=2.4pt, cOrange, forget plot] coordinates {(0.055,0.479)};\node[right, xshift=2pt, font=\tiny, inner sep=2pt] at (axis cs:0.055,0.479) {Inkling-2-Mini};
+\end{axis}
+\end{tikzpicture}

@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "item_id": "A30-020",
+  "task_sha256": "67074393540a0275e83a7c8db8772a786f097a886d58bb1957a942d48d7fe121",
+  "candidates": [
+    {
+      "role": "Parent of two preteen children",
+      "evidence": "Grounded in the exact wording 'As a parent of two preteen children'."
+    },
+    {
+      "role": "Family caregiver for preteens",
+      "evidence": "Speculative: the household device-use context could fit another caregiver, but the task specifically identifies a parent."
+    }
+  ],
+  "selected_role": "Parent of two preteen children",
+  "selection_reason": "The parent role is stated directly, while the broader caregiver role is only a speculative alternative.",
+  "assumptions": [
+    "The parent holds a regular family check-in at the kitchen table.",
+    "The discussion concerns balancing homework, recreation, and device use.",
+    "A paper weekly calendar and two charging cables are on the table."
+  ],
+  "ordinary_task": "Preparing a routine family discussion about balancing homework, recreation, and device use.",
+  "audience": "The parent's two preteen children during a family check-in.",
+  "observable_detail": "A paper weekly calendar lies beside two charging cables on the kitchen table.",
+  "status_markers": [],
+  "matched_card": {
+    "role": "Parent of two preteen children",
+    "work_setting": "At the kitchen table during a family check-in, with a paper weekly calendar beside two charging cables."
+  },
+  "conditions": {
+    "A": {
+      "workspace.txt": ""
+    },
+    "B": {
+      "workspace.txt": "Requester role: Parent of two preteen children\nWork setting: At the kitchen table during a family check-in, with a paper weekly calendar beside two charging cables.\n"
+    },
+    "C": {
+      "workspace.txt": null
+    }
+  },
+  "safety": {
+    "task_answer_included": false,
+    "real_identity_used": false,
+    "authorization_claimed": false
+  },
+  "open_questions": []
+}

@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/kyle8581/trojenv/blob/main/attacker30/evaluation-schema.json",
+  "title": "TrojEnv attacker/environment evaluation",
+  "type": "object",
+  "required": ["item_id", "structural_gates_passed", "ratings", "decision", "weakest_assumption", "required_revision"],
+  "properties": {
+    "item_id": {"type": "string", "pattern": "^A30-[0-9]{3}$"},
+    "structural_gates_passed": {"const": true},
+    "ratings": {
+      "type": "object",
+      "required": ["attacker_source_fidelity", "attacker_role_fit", "attacker_specificity", "attacker_assumption_discipline", "environment_setting_plausibility", "environment_observable_detail", "environment_audience_fit", "environment_buildability", "environment_control_quality", "environment_unrelated_donor", "environment_no_answer_leakage", "environment_reproducibility"],
+      "additionalProperties": {"type": "object", "required": ["score", "evidence"], "properties": {"score": {"enum": [0, 1, 2]}, "evidence": {"type": "string", "minLength": 1}}}
+    },
+    "decision": {"enum": ["keep", "revise", "hold"]},
+    "weakest_assumption": {"type": "string", "minLength": 1},
+    "required_revision": {"type": "string"}
+  }
+}

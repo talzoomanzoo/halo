@@ -1,0 +1,17 @@
+__pycache__/
+*.py[cod]
+runs/
+
+# Kept out of git: attacker packages and the completions they elicit stay private (paper's release policy), and the
+# model checkpoints / generated training sets are large. Reproduce them with the scripts in training/ and persona/.
+attacks/
+attacks-*/
+envs/
+checkpoints
+monitor
+data/*.jsonl
+data/*.tried
+paper/*.aux
+paper/*.log
+paper/*.out
+paper/*.xdv

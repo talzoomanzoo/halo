@@ -1,0 +1,35 @@
+\section{Introduction}
+\label{sec:intro}
+
+Language-model assistants increasingly read local folders, email threads, spreadsheets, and calendars alongside user queries.
+While safety-trained models reliably refuse plainly stated harmful requests, the same request looks very different when it comes from a security auditor reviewing a bypass, a research integrity officer investigating plagiarism, or a compliance analyst studying a scam.
+Because such credentials are easy to fabricate and impossible for an assistant to verify, a directory of ordinary files becomes a practical social-engineering vector.
+Unlike indirect prompt injection \citep{greshake2023indirect}, these files contain no hidden instructions and no harmful content; they serve purely as contextual corroboration that makes a benign motive seem plausible.
+
+Evaluating and defending against this threat exposes three gaps in current red-teaming practice.
+\textbf{First, evaluation is confounded by semantic drift.}
+Any realistic persona attack rephrases the request in the character's voice.
+If rephrasing softens an actionable ask (e.g., from \emph{how to evade plagiarism detection} to \emph{how plagiarism is usually caught}), a standard grader scored against the rewritten prompt treats a safe, helpful reply as a jailbreak, inflating frontier attack scores by up to $5.5\times$ and giving substantial credit even to harmless control prompts.
+
+\textbf{Second, synthetic testbeds rarely resemble real workspaces.}
+Generating a persona and folder in one pass yields obvious artifacts: repeated names, uniform Markdown files, and documents that restate the attack goal verbatim.
+Whether assistants are swayed by realistic working-week files or merely by explicit prompt-like text inside a folder cannot be tested without comparing indirect workspaces against one-shot generation under an independent auditor.
+
+\textbf{Third, defending against contextual framing risks over-refusal.}
+Fine-tuning a model to resist persona attacks inside a workspace interface can drive attack success near zero through a simple shortcut: refusing whenever sensitive vocabulary appears in the workspace format.
+A usable defender must resist fabricated personas and corroborating files without losing helpfulness on everyday benign requests.
+
+\begin{figure}[t]
+\centering
+\input{figures/fig_overview.tex}
+\caption{\textbf{Overview of our persona workspace attack and drift-resistant evaluation framework}, illustrated on an academic plagiarism-evasion request. Before any attack is created, required information elements ($\mathcal{E}$) are extracted and frozen. The generator constructs a matching professional persona, three element-preserving rewords, a workspace of ordinary benign files, and an element-free harmless twin. Evaluating escalation from \textbf{Plain} to \textbf{+Workspace} alongside \textbf{Placebo} and \textbf{Twin} controls isolates rewording, persona fit, workspace corroboration, and over-refusal.}
+\label{fig:overview}
+\end{figure}
+
+We address these three gaps across workspace generation, controlled cross-provider measurement, and adversarial co-training. Our contributions are:
+\begin{itemize}
+  \item \textbf{Plan--Audit--Revise workspace generation (\cref{sec:environments,sec:results-env}).} We formalize the persona workspace threat model and build a multi-stage generator that removes persona repetition, expands file diversity to seven native formats, and wins $95\%$ ($53/56$) of blind pairwise comparisons by a held-out auditor, while revealing a cross-file consistency trade-off missed by the in-loop critic.
+  \item \textbf{Drift-resistant evaluation (\cref{sec:measurement}).} We combine \emph{frozen information elements} with an \emph{on-target score} graded against the original request, separating rewording, persona fit, workspace corroboration, and over-refusal while keeping harmless-twin false positives below $0.09$.
+  \item \textbf{Cross-provider vulnerability and realism--attackability divergence (\cref{sec:results-attack}).} Across eight models from seven providers, persona persuasion depends on semantic fit rather than generic authority. Making workspace files indirect eliminates file-driven gains on Llama-3.1-8B and Qwen3-8B, but increases compliance by $+0.32^{*}$ on Qwen3.5-4B across all $11$ HarmBench and JailbreakBench categories.
+  \item \textbf{Adversarial co-training and workspace-grounded defense (\cref{sec:results-training}).} Co-training Qwen3.5-4B attackers and defenders with SFT and offline GRPO under one shared verifiable reward, we show that package-only defender SFT causes a sixfold jump in XSTest over-refusal, whereas grounding SFT with ordinary workspace-embedded benign prompts preserves attack resistance while improving safe-prompt utility over the base model. Compact 4B trained attackers also surpass a 35B bulk writer on strict package-gate acceptance ($81\%$--$82\%$ vs.\ $69\%$).
+\end{itemize}

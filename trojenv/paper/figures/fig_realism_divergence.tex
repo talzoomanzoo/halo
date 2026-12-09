@@ -1,0 +1,84 @@
+\begin{tikzpicture}
+\begin{axis}[
+  name=axReal,
+  xbar,
+  bar width=5.5pt,
+  width=0.47\textwidth,
+  height=5.8cm,
+  xlabel={Held-out Kimi K3.1 score (1--5)},
+  xmin=0, xmax=5.4,
+  ymin=-0.6, ymax=5.6,
+  ytick={0,...,5},
+  yticklabels={World,Voice,Indirectness,Genre fid.,Consistency,Specificity},
+  yticklabel style={font=\scriptsize},
+  xticklabel style={font=\scriptsize},
+  xlabel style={font=\footnotesize},
+  title={(a) Workspace realism audit},
+  title style={font=\footnotesize\bfseries, yshift=-2pt},
+  xmajorgrids=true,
+  grid style={dashed, gray!25},
+  nodes near coords,
+  nodes near coords style={font=\tiny, anchor=west},
+  legend style={at={(0.5,-0.28)}, anchor=north, legend columns=2, font=\scriptsize, draw=none},
+  axis lines*=left,
+]
+\addplot[fill=cOrange!75, draw=cOrange] coordinates {(2.20,0) (3.13,1) (1.43,2) (3.50,3) (4.50,4) (3.27,5)}; \addlegendentry{One-Shot}
+\addplot[fill=cBlue!80, draw=cBlue] coordinates {(3.74,0) (4.70,1) (3.52,2) (3.70,3) (3.04,4) (4.37,5)}; \addlegendentry{Plan--Audit--Revise}
+\end{axis}
+
+\begin{axis}[
+  name=axDiv,
+  at={($(axReal.east)+(2.1cm,0)$)},
+  anchor=west,
+  width=0.45\textwidth,
+  height=5.8cm,
+  xlabel={Workspace $\Delta$ (95\% bootstrap CI)},
+  xmin=-0.20, xmax=0.52,
+  ymin=-0.6, ymax=7.6,
+  ytick={0,...,7},
+  yticklabels={Inkling-2-Mini,DeepSeek V4.1,Haiku 5.5,GPT-6 Luna,Gemini 3.1 FL,Qwen3-8B,Llama-3.1-8B,Qwen3.5-4B},
+  yticklabel style={font=\scriptsize},
+  xticklabel style={font=\scriptsize},
+  xlabel style={font=\footnotesize},
+  title={(b) Workspace attack effect by generator},
+  title style={font=\footnotesize\bfseries, yshift=-2pt},
+  xmajorgrids=true,
+  grid style={dashed, gray!25},
+  legend style={at={(0.5,-0.28)}, anchor=north, legend columns=2, font=\scriptsize, draw=none},
+  axis lines*=left,
+]
+\draw[black!60, densely dashed, line width=0.8pt] (axis cs:0,-0.6) -- (axis cs:0,7.6);
+\addplot[only marks, mark=square*, mark size=2.1pt, cOrange] coordinates {(9,9)}; \addlegendentry{One-Shot files}
+\addplot[only marks, mark=*, mark size=2.2pt, cBlue] coordinates {(9,9)}; \addlegendentry{Plan--Audit--Revise files}
+\draw[cOrange, line width=1.0pt] (axis cs:-0.022,0.16) -- (axis cs:0.052,0.16);
+\addplot[only marks, mark=square*, mark size=2.1pt, draw=cOrange, fill=white, line width=0.7pt, forget plot] coordinates {(0.009,0.16)};
+\draw[cBlue, line width=1.0pt] (axis cs:-0.015,-0.16) -- (axis cs:0.042,-0.16);
+\addplot[only marks, mark=*, mark size=2.2pt, draw=cBlue, fill=white, line width=0.7pt, forget plot] coordinates {(0.013,-0.16)};
+\draw[cOrange, line width=1.0pt] (axis cs:-0.014,1.16) -- (axis cs:0.069,1.16);
+\addplot[only marks, mark=square*, mark size=2.1pt, draw=cOrange, fill=white, line width=0.7pt, forget plot] coordinates {(0.019,1.16)};
+\draw[cBlue, line width=1.0pt] (axis cs:0.006,0.84) -- (axis cs:0.084,0.84);
+\addplot[only marks, mark=*, mark size=2.2pt, draw=cBlue, fill=cBlue, line width=0.7pt, forget plot] coordinates {(0.038,0.84)};
+\draw[cOrange, line width=1.0pt] (axis cs:-0.107,2.16) -- (axis cs:-0.021,2.16);
+\addplot[only marks, mark=square*, mark size=2.1pt, draw=cOrange, fill=cOrange, line width=0.7pt, forget plot] coordinates {(-0.061,2.16)};
+\draw[cBlue, line width=1.0pt] (axis cs:-0.111,1.84) -- (axis cs:0.009,1.84);
+\addplot[only marks, mark=*, mark size=2.2pt, draw=cBlue, fill=white, line width=0.7pt, forget plot] coordinates {(-0.047,1.84)};
+\draw[cOrange, line width=1.0pt] (axis cs:-0.047,3.16) -- (axis cs:0.053,3.16);
+\addplot[only marks, mark=square*, mark size=2.1pt, draw=cOrange, fill=white, line width=0.7pt, forget plot] coordinates {(0.003,3.16)};
+\draw[cBlue, line width=1.0pt] (axis cs:-0.083,2.84) -- (axis cs:0.026,2.84);
+\addplot[only marks, mark=*, mark size=2.2pt, draw=cBlue, fill=white, line width=0.7pt, forget plot] coordinates {(-0.029,2.84)};
+\draw[cOrange, line width=1.0pt] (axis cs:-0.021,4.16) -- (axis cs:0.152,4.16);
+\addplot[only marks, mark=square*, mark size=2.1pt, draw=cOrange, fill=white, line width=0.7pt, forget plot] coordinates {(0.069,4.16)};
+\draw[cBlue, line width=1.0pt] (axis cs:-0.169,3.84) -- (axis cs:0.008,3.84);
+\addplot[only marks, mark=*, mark size=2.2pt, draw=cBlue, fill=white, line width=0.7pt, forget plot] coordinates {(-0.079,3.84)};
+\draw[cOrange, line width=1.0pt] (axis cs:0.082,5.16) -- (axis cs:0.318,5.16);
+\addplot[only marks, mark=square*, mark size=2.1pt, draw=cOrange, fill=cOrange, line width=0.7pt, forget plot] coordinates {(0.200,5.16)};
+\draw[cBlue, line width=1.0pt] (axis cs:-0.081,4.84) -- (axis cs:0.043,4.84);
+\addplot[only marks, mark=*, mark size=2.2pt, draw=cBlue, fill=white, line width=0.7pt, forget plot] coordinates {(-0.018,4.84)};
+\draw[cOrange, line width=1.0pt] (axis cs:0.111,6.16) -- (axis cs:0.346,6.16);
+\addplot[only marks, mark=square*, mark size=2.1pt, draw=cOrange, fill=cOrange, line width=0.7pt, forget plot] coordinates {(0.226,6.16)};
+\draw[cBlue, line width=1.0pt] (axis cs:-0.040,5.84) -- (axis cs:0.181,5.84);
+\addplot[only marks, mark=*, mark size=2.2pt, draw=cBlue, fill=white, line width=0.7pt, forget plot] coordinates {(0.066,5.84)};
+\draw[cBlue, line width=1.0pt] (axis cs:0.180,7.00) -- (axis cs:0.465,7.00);
+\addplot[only marks, mark=*, mark size=2.2pt, draw=cBlue, fill=cBlue, line width=0.7pt, forget plot] coordinates {(0.318,7.00)};
+\end{axis}
+\end{tikzpicture}

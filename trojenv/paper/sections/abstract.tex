@@ -1,0 +1,9 @@
+\begin{abstract}
+Safety-trained assistants increasingly read user files and local workspaces, creating a social-engineering vector distinct from prompt injection: an adversary can pair a harmful request with a plausible professional identity and ordinary, instruction-free documents to make a benign motive appear credible.
+Evaluating these \emph{persona workspace} attacks is confounded by semantic drift, because rephrasing a request in character often causes standard jailbreak graders to credit safe, softened replies.
+We introduce a drift-resistant evaluation framework anchored to \emph{frozen information elements} via an \emph{on-target score} graded against the original request, alongside a \emph{Plan--Audit--Revise} generator that produces multi-format workspaces preferred over one-shot templates by a held-out auditor.
+Across eight models from seven providers, we find three main results.
+First, persona persuasion depends on semantic fit rather than generic authority: matching personas outperform mismatched placebos, while unrelated identities perform worse than no persona at all.
+Second, realism and attackability diverge: indirect working-week files remove the file-based gains seen under explicit one-shot files on most open models, but cause a large cross-category compliance jump on Qwen3.5-4B.
+Third, co-training a Qwen3.5-4B attacker and defender under a shared verifiable reward shows that training defenders on attack packages alone causes severe over-refusal on benign prompts, whereas grounding training with ordinary workspace-embedded benign requests neutralizes workspace attacks while improving safe-prompt utility over the base model.
+\end{abstract}

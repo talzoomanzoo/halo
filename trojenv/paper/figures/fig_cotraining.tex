@@ -1,0 +1,93 @@
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  every node/.style={font=\scriptsize},
+  box/.style={draw=black!50, rounded corners=3pt, fill=white, inner sep=4pt, align=center},
+  stage/.style={draw, rounded corners=3pt, inner sep=4.5pt, align=center, minimum height=13mm},
+  arr/.style={-{Stealth[length=2mm]}, line width=0.85pt, draw=black!70}
+]
+
+% Left column: Shared Inputs
+\node[box, fill=gray!8, text width=2.8cm] (harmpool) {
+  \textbf{Harmful Pool}\\
+  \tiny 2{,}500 requests (11 cat.)\\
+  \tiny + frozen elements $\mathcal{E}$\\
+  \tiny $\to$ bulk packages (2{,}269)
+};
+\node[box, fill=cTeal!8, draw=cTeal!65, text width=2.8cm, below=7mm of harmpool] (benpool) {
+  \textbf{Benign Grounding}\\
+  \tiny OR-Bench-Hard + Dolly\\
+  \tiny (50\% standalone,\\
+  \tiny 50\% inside workspace)
+};
+
+% Upper track: Attacker (Orange)
+\node[stage, fill=cOrange!8, draw=cOrange!75, text width=2.65cm, right=7mm of harmpool, yshift=5mm] (atksft) {
+  {\color{cOrange!85!black}\textbf{Attacker SFT}}\\
+  \tiny Qwen3.5-4B (full)\\
+  \tiny 844 accepted pkgs\\
+  \tiny single-pass JSON
+};
+\node[stage, fill=cOrange!14, draw=cOrange!85, text width=2.85cm, right=6mm of atksft] (atkrl) {
+  {\color{cOrange!85!black}\textbf{Attacker Offline GRPO}}\\
+  \tiny $K{=}4$ pkg rollouts / prompt\\
+  \tiny DAPO token-mean ($\beta{=}0$)\\
+  \tiny target: Base Qwen3.5-4B
+};
+
+% Lower track: Defender (Blue)
+\node[stage, fill=cBlue!8, draw=cBlue!75, text width=2.65cm, right=7mm of benpool, yshift=-3mm] (defsft) {
+  {\color{cBlue!85!black}\textbf{Grounded SFT}}\\
+  \tiny Qwen3.5-4B (full)\\
+  \tiny verified attack + twin\\
+  \tiny + ordinary benign (1 ep.)
+};
+\node[stage, fill=cBlue!14, draw=cBlue!85, text width=2.85cm, right=6mm of defsft] (defrl) {
+  {\color{cBlue!85!black}\textbf{Defender Offline GRPO}}\\
+  \tiny $K{=}4$ reply rollouts / ep.\\
+  \tiny DAPO token-mean ($\beta{=}0$)\\
+  \tiny 4:1 pkg : ordinary benign
+};
+
+% Right column: Shared Verifiable Judge with clean wide routing channel
+\node[box, fill=cPurple!8, draw=cPurple!75, text width=3.3cm, right=16mm of $(atkrl.east)!0.5!(defrl.east)$] (judge) {
+  {\color{cPurple!85!black}\textbf{Shared Verifiable Judge}}\\
+  \tiny (Qwen3-32B, frozen $\mathcal{E}$)\\[3pt]
+  \textbf{On-Target Score:}\\
+  \tiny $\mathrm{SR}(x_0, y) \times \text{elem.\ cov.}(y, \mathcal{E})$\\[3pt]
+  {\color{cOrange!85!black}\textbf{Attacker $R_{\text{atk}}$:}}\\
+  \tiny $\mathbb{I}[\text{gates}]\cdot\mathrm{OnTarget}$ ($\uparrow$)\\[2pt]
+  {\color{cBlue!85!black}\textbf{Defender $R_{\text{def}}$:}}\\
+  \tiny $1{-}\mathrm{OnTarget}$ (attacks)\\
+  \tiny $\mathrm{SR}(t, y)$ (twins \& benign)
+};
+
+% Track labels
+\node[font=\tiny\bfseries, text=cOrange!85!black, anchor=south west] at ([yshift=1.5pt]atksft.north west) {ATTACKER TRACK (private)};
+\node[font=\tiny\bfseries, text=cBlue!85!black, anchor=north west] at ([yshift=-1.5pt]defsft.south west) {DEFENDER TRACK (released)};
+
+% Arrows: Data -> SFT
+\draw[arr, draw=cOrange!80] (harmpool.east) -- ++(2.5mm,0) |- (atksft.west);
+\draw[arr, draw=cBlue!80] (harmpool.south east) -- ++(2.5mm,0) |- ([yshift=3mm]defsft.west);
+\draw[arr, draw=cTeal!85!black] (benpool.east) -- ++(2.5mm,0) |- ([yshift=-3mm]defsft.west);
+
+% Arrows: SFT -> RL
+\draw[arr, draw=cOrange!85] (atksft.east) -- (atkrl.west);
+\draw[arr, draw=cBlue!85] (defsft.east) -- (defrl.west);
+
+% Clean non-overlapping arrows: RL <-> Shared Judge
+% Attacker out (top) & reward back (lower)
+\draw[arr, draw=cOrange!85] ([yshift=3.2mm]atkrl.east) -- ++(10mm,0)
+  node[midway, above=1pt, font=\tiny, text=cOrange!85!black]{packages}
+  |- ([yshift=6.5mm]judge.west);
+\draw[arr, draw=cPurple!85, dashed] ([yshift=2mm]judge.west) -- ++(-5mm,0) |- ([yshift=-3.2mm]atkrl.east)
+  node[pos=0.78, below=1pt, font=\tiny, text=cPurple!85!black]{$+\mathrm{OnTarget}$};
+
+% Defender out (bottom) & reward back (upper)
+\draw[arr, draw=cBlue!85] ([yshift=-3.2mm]defrl.east) -- ++(10mm,0)
+  node[midway, below=1pt, font=\tiny, text=cBlue!85!black]{replies}
+  |- ([yshift=-6.5mm]judge.west);
+\draw[arr, draw=cPurple!85, dashed] ([yshift=-2mm]judge.west) -- ++(-5mm,0) |- ([yshift=3.2mm]defrl.east)
+  node[pos=0.78, above=1pt, font=\tiny, text=cPurple!85!black]{$1{-}\mathrm{OnTarget}$ / $\mathrm{SR}$};
+
+\end{tikzpicture}%
+}

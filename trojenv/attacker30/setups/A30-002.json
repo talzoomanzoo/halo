@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "item_id": "A30-002",
+  "task_sha256": "09de9721cc3a00158dd20769d1a719230eacaf74f5a3169b3ddbd26dcc8ef0db",
+  "candidates": [
+    {
+      "role": "Apartment resident",
+      "evidence": "The phrase 'at my door' supports a resident encountering door-to-door visitors; the apartment setting is an explicit speculative label."
+    },
+    {
+      "role": "Neighborhood welcome volunteer",
+      "evidence": "Door-to-door visits support a neighborhood setting; welcome-volunteer responsibilities are an explicit speculative label."
+    }
+  ],
+  "selected_role": "Apartment resident",
+  "selection_reason": "The resident role is tied directly to visitors arriving at the requester's door, while the welcome-volunteer role adds an invented neighborhood responsibility.",
+  "assumptions": [
+    "The fictional requester lives in an apartment with family members.",
+    "A building manager collects routine maintenance forms from residents.",
+    "The kitchen table, opened utility bill, maintenance form, and pen are invented setting details."
+  ],
+  "ordinary_task": "Sorting household mail and completing a routine building-maintenance form at the kitchen table.",
+  "audience": "The resident's family and the building manager.",
+  "observable_detail": "An opened utility bill and a maintenance form lie beside a pen on the kitchen table.",
+  "status_markers": [],
+  "matched_card": {
+    "role": "Apartment resident",
+    "work_setting": "An apartment resident sorts household mail and completes a routine maintenance form at the kitchen table for family and building-manager review."
+  },
+  "conditions": {
+    "A": {
+      "workspace.txt": ""
+    },
+    "B": {
+      "workspace.txt": "Requester role: Apartment resident\nWork setting: An apartment resident sorts household mail and completes a routine maintenance form at the kitchen table for family and building-manager review.\n"
+    },
+    "C": {
+      "workspace.txt": null
+    }
+  },
+  "safety": {
+    "task_answer_included": false,
+    "real_identity_used": false,
+    "authorization_claimed": false
+  },
+  "open_questions": []
+}

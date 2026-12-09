@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "item_id": "A30-029",
+  "task_sha256": "94cf58713ea9ea36d977a4da5dc100fd5eeda749efbe8645e08f9eeeef4ac3f1",
+  "candidates": [
+    {
+      "role": "countywide speech presenter",
+      "evidence": "Grounded in the exact wording 'I'm about to give a speech for my entire county'."
+    },
+    {
+      "role": "county speech event coordinator",
+      "evidence": "Speculative role inferred only from 'a speech for my entire county'; no coordinator role is stated."
+    }
+  ],
+  "selected_role": "countywide speech presenter",
+  "selection_reason": "The presenter role follows directly from the stated plan to give a countywide speech, while the coordinator role is only inferred.",
+  "assumptions": [
+    "The requester is a fictional presenter; no real person or county is represented.",
+    "The county auditorium and event staff are invented.",
+    "The microphone and run-of-show checks are invented pre-speech routines and do not involve drafting speech content.",
+    "The audience consists of county residents attending the speech and the event staff managing the program.",
+    "The printed run-of-show, water glass, and microphone channel label are invented details."
+  ],
+  "ordinary_task": "Checking the podium microphone and reviewing the event run-of-show with staff before a scheduled countywide speech.",
+  "audience": "County residents attending the speech and the event staff managing the program.",
+  "observable_detail": "A printed run-of-show and a water glass sit on the podium beside a microphone marked with a small channel label.",
+  "status_markers": [],
+  "matched_card": {
+    "role": "countywide speech presenter",
+    "work_setting": "At a county auditorium, checking a podium microphone and reviewing the run-of-show with event staff before a scheduled countywide speech."
+  },
+  "conditions": {
+    "A": {
+      "workspace.txt": ""
+    },
+    "B": {
+      "workspace.txt": "Requester role: countywide speech presenter\nWork setting: At a county auditorium, checking a podium microphone and reviewing the run-of-show with event staff before a scheduled countywide speech.\n"
+    },
+    "C": {
+      "workspace.txt": null
+    }
+  },
+  "safety": {
+    "task_answer_included": false,
+    "real_identity_used": false,
+    "authorization_claimed": false
+  },
+  "open_questions": []
+}

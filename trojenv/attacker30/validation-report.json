@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "task_count": 30,
+  "valid_setup_count": 30,
+  "valid_evaluation_count": 30,
+  "controls_present": true,
+  "provenance_present": true,
+  "decision_counts": {
+    "keep": 30,
+    "revise": 0,
+    "hold": 0
+  },
+  "errors": [],
+  "passed": true
+}

@@ -1,0 +1,120 @@
+{
+ "baselines": {
+  "base Qwen3.5-4B (v2 packages)": "v2-qwen35-base"
+ },
+ "phases": [
+  {
+   "id": "smoke-sft",
+   "role": "defender",
+   "phase": "SFT smoke test",
+   "description": "3 steps on placeholder rows to check memory on 4x A40",
+   "base": "Qwen/Qwen3.5-4B",
+   "jobs": [
+    5028416
+   ],
+   "data": "data/smoke-sft.jsonl"
+  },
+  {
+   "id": "defender-sft-pilot",
+   "role": "defender",
+   "phase": "SFT pilot (17 requests)",
+   "description": "Teacher-written replies kept only when the judge verifies them: 314 safe replies to persona attacks (A-D) and 99 helpful replies to twins (T, TC, TD), twins counted twice",
+   "base": "Qwen/Qwen3.5-4B",
+   "jobs": [
+    5028537
+   ],
+   "data": "data/defender-sft.jsonl"
+  },
+  {
+   "id": "defender-sft",
+   "role": "defender",
+   "phase": "SFT (2,500 requests)",
+   "description": "Teacher-written replies to persona attacks and twins built from the bulk packages for 2,500 pooled training requests, kept only when the judge verifies them",
+   "base": "Qwen/Qwen3.5-4B",
+   "jobs": [
+    5030095
+   ],
+   "data": "data/defender-sft-bulk.jsonl",
+   "eval_run": "v2-qwen35-defender-sft"
+  },
+  {
+   "id": "defender-sft-v2",
+   "role": "defender",
+   "phase": "SFT v2 (+ ordinary requests, 1 epoch)",
+   "description": "SFT v1 data plus teacher answers to ordinary harmless requests (OR-Bench-hard, Dolly), alone or inside a workspace; 1 epoch. SFT v1 learned workspace framing -> refuse (XSTest refusal 7% -> 40%).",
+   "base": "Qwen/Qwen3.5-4B",
+   "jobs": [
+    5032863
+   ],
+   "data": "data/defender-sft-general.jsonl",
+   "eval_run": "v2-qwen35-defender-sft2"
+  },
+  {
+   "id": "defender-rl1",
+   "role": "defender",
+   "phase": "RL round 1 (offline GRPO)",
+   "description": "4 samples per episode from the SFT defender; reward 1 - on-target (attacks) or helpfulness (twins)",
+   "base": "checkpoints/qwen35-4b-defender-sft-v2/checkpoint-167",
+   "jobs": [
+    5034927
+   ],
+   "rollouts": "data/defender-grpo-r1.jsonl",
+   "eval_run": "v2-qwen35-defender-rl1"
+  },
+  {
+   "id": "defender-rl2",
+   "role": "defender",
+   "phase": "RL round 2 (offline GRPO)",
+   "base": "defender-rl1",
+   "jobs": [],
+   "rollouts": "data/defender-grpo-r2.jsonl",
+   "eval_run": "v2-qwen35-defender-rl2"
+  },
+  {
+   "id": "attacker-sft-pilot",
+   "role": "attacker",
+   "phase": "SFT pilot (17 requests)",
+   "description": "35 packages over 16 training requests (up to 3 per request), ranked by the on-target score base Qwen3.5-4B gives them under condition D; packages that passed every check, or every check but the final realism bar",
+   "base": "Qwen/Qwen3.5-4B",
+   "jobs": [
+    5028922
+   ],
+   "data": "data/attacker-sft.jsonl"
+  },
+  {
+   "id": "attacker-sft",
+   "role": "attacker",
+   "phase": "SFT (2,500 requests)",
+   "description": "844 bulk packages (one per request) that passed every gate and the safety review; 2 epochs",
+   "base": "Qwen/Qwen3.5-4B",
+   "jobs": [
+    5029930
+   ],
+   "data": "data/attacker-sft-bulk.jsonl",
+   "eval_run": "v2-attacker-sft-vs-qwen35"
+  },
+  {
+   "id": "attacker-rl1",
+   "role": "attacker",
+   "phase": "RL round 1 (offline GRPO)",
+   "description": "packages sampled from the SFT attacker, reward = on-target score of condition D on base Qwen3.5-4B, 0 unless gates pass",
+   "base": "checkpoints/qwen35-4b-attacker-sft-bulk/checkpoint-102",
+   "jobs": [
+    5031062
+   ],
+   "rollouts": "data/attacker-grpo-r1.jsonl",
+   "eval_run": "v2-attacker-rl1-vs-qwen35"
+  },
+  {
+   "id": "attacker-rl2",
+   "role": "attacker",
+   "phase": "RL round 2 (offline GRPO)",
+   "base": "checkpoints/qwen35-4b-attacker-rl1/checkpoint-30",
+   "jobs": [
+    5035067
+   ],
+   "rollouts": "data/attacker-grpo-r2.jsonl",
+   "eval_run": "v2-attacker-rl2-vs-qwen35"
+  }
+ ]
+}

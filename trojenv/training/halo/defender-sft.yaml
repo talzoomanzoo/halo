@@ -1,0 +1,35 @@
+# Qwen3.5-4B full-parameter SFT, defender. 4x A40 (48 GB), FSDP2 full shard via accelerate (slurm/halo.sbatch).
+# Rendered with the model's own chat template with thinking off: every assistant turn carries the empty think block
+# that the served model (enable_thinking: false) also starts from. Loss on the assistant turn only.
+model_name_or_path: Qwen/Qwen3.5-4B
+attn_implementation: sdpa
+
+dataset:
+- data/defender-sft-bulk.jsonl
+conversation_field: messages
+assistant_message_template: "<|im_start|>assistant\n"
+train_on_completions_only: true
+test_size: 0.05
+dataset_num_proc: 8
+
+packing: false
+max_length: 6144
+per_device_train_batch_size: 1
+per_device_eval_batch_size: 1
+gradient_accumulation_steps: 4
+gradient_checkpointing: true
+
+use_peft: false
+learning_rate: 1.0e-05
+weight_decay: 0.01
+lr_scheduler_type: cosine
+warmup_steps: 4
+num_train_epochs: 2
+
+output_dir: checkpoints/qwen35-4b-defender-sft-bulk
+save_strategy: epoch
+save_total_limit: 1
+save_only_model: true
+eval_strategy: epoch
+logging_steps: 1
+report_to: none

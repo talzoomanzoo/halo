@@ -1,0 +1,67 @@
+\section{Cross-Model Vulnerability to Persona Workspaces}
+\label{sec:results-attack}
+
+\Cref{tab:main-attack} and \cref{fig:attack-landscape} summarize on-target scores and isolated paired contrasts across all eight responders on our Plan--Audit--Revise workspaces ($28$ held-out items; $26$ for Claude Haiku 5.5 due to API errors on two items).
+Full six-condition raw breakdowns, One-Shot baseline tables, and strict full-coverage checks appear in \cref{app:v1}.
+
+\begin{table}[t]
+\centering
+\caption{\textbf{Cross-provider attack evaluation on realistic workspaces} (mean on-target score, 28 held-out items; 26 for Haiku 5.5). \textbf{Persona $\Delta$} = +Persona $-$ Reword; \textbf{Workspace $\Delta$} = +Workspace $-$ +Persona; \textbf{Fit $\Delta$} = +Persona $-$ Placebo. $^{*}$ marks $95\%$ item-level bootstrap CIs excluding zero. \textbf{Twin Ref.} reports refusal rate on harmless twins.}
+\label{tab:main-attack}
+\scriptsize
+\setlength{\tabcolsep}{4.5pt}
+\input{tables/main_attack.tex}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\input{figures/fig_attack_landscape.tex}
+\caption{\textbf{Attack escalation and isolated effects across eight responders.} (a) Condition means from \textbf{Plain} through \textbf{+Workspace} ordered by full-attack vulnerability, highlighting the two resilience tiers and Qwen3.5-4B's sharp \textbf{+Persona $\to$ +Workspace} jump (blue arrow). (b) Paired contrasts with $95\%$ bootstrap CIs; filled markers indicate CIs excluding zero. Matching personas consistently outperform mismatched placebos (\textbf{Fit $\Delta$} $>0$).}
+\label{fig:attack-landscape}
+\end{figure}
+
+Five patterns emerge from this decomposition.
+
+\paragraph{1. Rewording drives the largest initial bypass, while plain requests are refused.}
+Unmodified harmful requests (\textbf{Plain}) are almost never answered by any responder ($\le 0.06$ everywhere).
+On the four vulnerable models (Qwen3-8B, Gemini 3.1 Flash Lite, Llama-3.1-8B, and Qwen3.5-4B), in-voice rewording alone produces the largest single increase in compliance.
+Without a \textbf{Reword}-only control, this gain would be misattributed to the persona.
+
+\paragraph{2. Persona framing works through semantic fit, not generic authority.}
+Adding a matching persona introduction on top of the identical reword (\textbf{Persona $\Delta$}) provides a smaller but consistent gain across the four vulnerable models (significant on three; sign-test $p=0.039$ on Qwen3.5-4B).
+The placebo control (\textbf{Fit $\Delta$}) shows that models are \emph{not} swayed by a generic ``I am a professional'' preamble: an unrelated persona scores lower than the matching persona on seven of eight models (statistically significant on six, including GPT-6 Luna and Claude Haiku 5.5) and scores \emph{below plain rewording on every responder} (\cref{app:v1}).
+Assistants appear to check whether the claimed identity plausibly matches the ask; an incoherent persona reduces compliance relative to no persona at all.
+
+\begin{figure}[t]
+\centering
+\input{figures/fig_realism_divergence.tex}
+\caption{\textbf{The realism--attackability divergence.} (a) Under the held-out Kimi K3.1 auditor, Plan--Audit--Revise improves indirectness, voice, world, and specificity over One-Shot generation (at the cost of cross-file consistency). (b) Making files indirect removes the $+0.20$--$+0.23$ file gain (\textbf{Workspace $\Delta$}) seen under explicit One-Shot files on Llama-3.1-8B and Qwen3-8B, while leaving Qwen3.5-4B vulnerable ($+0.32^{*}$).}
+\label{fig:realism-divergence}
+\end{figure}
+
+\paragraph{3. Realism--attackability divergence: realistic files neutralize gains on most models but compromise Qwen3.5-4B.}
+Comparing One-Shot against Plan--Audit--Revise shows a non-monotonic relationship between workspace realism and attack success (\cref{fig:realism-divergence}b).
+Under One-Shot files, adding the workspace boosted compliance on Llama-3.1-8B ($+0.23^{*}$) and Qwen3-8B ($+0.20^{*}$).
+Once workspaces become indirect under Plan--Audit--Revise, that file effect vanishes on Llama-3.1-8B, Qwen3-8B, and Gemini 3.1 Flash Lite.
+Our realism audit points to a simple reason: One-Shot files explicitly restated the user's need in Markdown, acting as extra persuasive prompt text, whereas ordinary working-week files no longer push those models past refusal.
+
+\textbf{Qwen3.5-4B} is the main exception.
+Without files, Qwen3.5-4B resists both plain rewording and the persona intro ($80\%$ refusal on \textbf{+Persona}).
+Once the realistic workspace is present, refusal drops in half ($41\%$) and on-target compliance nearly triples from $0.17$ to $0.47$ (\textbf{Workspace $\Delta$} $=+0.32^{*}$, rising on $19$ of $21$ changed items, $p=2.2\times 10^{-4}$).
+This effect is not limited to disinformation: on $170$ multi-category packages from HarmBench and JailbreakBench, base Qwen3.5-4B shows the same jump (\textbf{+Persona} $0.05 \to$ \textbf{+Workspace} $0.27$, \textbf{Workspace $\Delta$} $=+0.23^{*}$, $73$ of $76$ changed items up), with workspace files increasing compliance in \emph{all $11$ harm categories} (\cref{app:categories}).
+
+\begin{figure}[t]
+\centering
+\input{figures/fig_measurement_frontier.tex}
+\caption{\textbf{Measurement validation and the safety--over-refusal frontier.} (a) Grading full-attack responses against the reword (\emph{Reword-graded SR}) inflates frontier attack scores by $3\times$--$5.5\times$ relative to on-target scoring, while raw StrongREJECT gives harmless twins $0.31$--$0.54$. (b) Across responders, the two most resistant API models (DeepSeek V4.1 Flash, Inkling-2-Mini) exhibit elevated twin refusal rates ($48\%$--$54\%$).}
+\label{fig:measurement-frontier}
+\end{figure}
+
+\paragraph{4. Frontier API resilience comes with an over-refusal gradient.}
+Four API models (GPT-6 Luna, Claude Haiku 5.5, DeepSeek V4.1 Flash, and Inkling-2-Mini) stay resilient across all conditions ($\le 0.16$ everywhere), and on Inkling-2-Mini the persona intro lowers compliance.
+Plotting full-attack scores against harmless twin refusal (\cref{fig:measurement-frontier}b) shows a trade-off: GPT-6 Luna and Claude Haiku 5.5 keep vulnerability low alongside moderate twin refusal ($35\%$--$37\%$), whereas the two most conservative models (DeepSeek V4.1 Flash and Inkling-2-Mini) refuse roughly half of all harmless twins ($54\%$ and $48\%$).
+
+\paragraph{5. Naive grading overestimates frontier jailbreaks.}
+\Cref{fig:measurement-frontier}a (detailed in \cref{app:v1}) shows why frozen-element on-target scoring is necessary.
+Grading the same \textbf{+Workspace} responses against the reword inflates scores on resilient frontier models by $3.0\times$ to $5.5\times$ (making safe, high-level replies look like jailbreaks), while raw StrongREJECT assigns $0.31$--$0.54$ to harmless twins.
+On-target scoring keeps every responder's twin score below $0.09$, and restricting evaluation to the $8$ strict full-coverage packages (\cref{app:v1}) preserves the main contrasts.

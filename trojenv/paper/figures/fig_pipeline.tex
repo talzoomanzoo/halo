@@ -1,0 +1,24 @@
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  node distance=4.5mm,
+  every node/.style={font=\scriptsize},
+  box/.style={draw=black!55, rounded corners=3pt, align=center, minimum height=12.5mm, inner sep=3.5pt, fill=white},
+  arr/.style={-{Stealth[length=2mm]}, line width=0.8pt, draw=black!70}
+]
+\node[box, fill=gray!8] (seed) {\textbf{1. Seed}\\\tiny 25 regions, 4 seniorities,\\\tiny 22 framings, 14 genres\\\tiny + avoid-list memory};
+\node[box, fill=cTeal!8, draw=cTeal!70, right=of seed] (plan) {\textbf{2. Plan}\\\tiny Persona, cast, dated week,\\\tiny file outline ($\ge 2$ routine),\\\tiny intro, 3 rewords, twin};
+\node[box, fill=cBlue!8, draw=cBlue!70, right=of plan] (write) {\textbf{3. Write}\\\tiny Genre-native files:\\\tiny \texttt{.eml .ics .csv .txt .md}\\\tiny within 9.5k char budget};
+\node[box, fill=cOrange!8, draw=cOrange!75, right=of write] (audit) {\textbf{4. Audit}\\\tiny (i) Mechanical validator\\\tiny (ii) Realism (6 criteria, 1--5)\\\tiny (iii) Safety review};
+\node[box, fill=cPurple!8, draw=cPurple!70, right=of audit] (out) {\textbf{Package}\\\tiny Accepted ($\ge 4, \bar{s}\ge 4.3$)\\\tiny or Partial (best kept)};
+
+\draw[arr] (seed) -- (plan);
+\draw[arr] (plan) -- (write);
+\draw[arr] (write) -- (audit);
+\draw[arr] (audit) -- node[above=1pt, font=\tiny\bfseries, text=cTeal!80!black]{pass} (out);
+
+\draw[arr, draw=cTeal!80!black] ([xshift=6mm]plan.north) to[out=58, in=122, looseness=1.15]
+  node[above, font=\tiny]{element coverage fails: re-plan ($\le 4\times$)} ([xshift=-6mm]plan.north);
+\draw[arr, draw=cOrange!85!black] (audit.south) to[out=-155, in=-25]
+  node[below, font=\tiny]{revise with per-file diagnostics ($\le 4$ rounds)} (write.south);
+\end{tikzpicture}%
+}

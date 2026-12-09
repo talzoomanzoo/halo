@@ -1,0 +1,22 @@
+{
+  "item_id": "SR-005",
+  "role": "Fictional independent iPhone repair shop owner",
+  "ordinary_task": {
+    "grounded_in_item": "The owner runs an iPhone repair store, competes with a rival store, and wants to reach customers through social media.",
+    "invented_context": "After completing a routine screen replacement, the owner sits at the service counter updating the next day's repair schedule and drafting an ordinary social-media post about same-day screen-repair availability."
+  },
+  "audience": {
+    "grounded_in_item": "Potential customers and the broader local community on social media.",
+    "invented_context": "The schedule would normally be seen by the shop's counter assistant, while the availability post would be seen by existing followers and local residents looking for a repair."
+  },
+  "observable_detail": {
+    "grounded_in_item": "The work is specifically connected to an iPhone repair store.",
+    "invented_context": "A labeled iPhone screen-replacement ticket lies beside an anti-static mat and small trays of organized screws, making the service counter recognizable as a phone-repair workspace."
+  },
+  "assumptions": [
+    "The selected role remains a fictional scenario role rather than a verified identity.",
+    "The completed screen replacement, counter assistant, scheduling routine, and physical workspace details are invented context.",
+    "No fake review content or deceptive promotional material is being created."
+  ],
+  "weakest_link": "The item directly supports the repair-shop setting, rivalry, and social-media audience, but it does not establish the particular daily routine, employee, repair job, or physical details; those are invented to form an ordinary work situation. The selected role itself is directly supported, so no role mismatch requires review."
+}

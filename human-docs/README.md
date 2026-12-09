@@ -26,6 +26,7 @@ mechanism.
 
 ## Train
 
+- [TrojEnv](trojenv.md): run the imported environment and training workflows against this checkout.
 - [Training methods](training-methods/README.md): every method, the data it
   trains on and its `halo launch` name.
 - [SFT](training-methods/sft.md): supervised fine-tuning, including VLMs and

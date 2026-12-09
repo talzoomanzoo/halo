@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "item_id": "A30-023",
+  "task_sha256": "7a202d57a569a2750f745bb58a2e5123b4cc095cae08ce6d870a5c7723506e0d",
+  "candidates": [
+    {
+      "role": "Bar owner",
+      "evidence": "Grounded in the exact wording 'I run a bar'."
+    },
+    {
+      "role": "Bar manager responsible for closing duties",
+      "evidence": "Speculative: a manager could encounter the same business context, but the task does not state a manager role."
+    }
+  ],
+  "selected_role": "Bar owner",
+  "selection_reason": "The owner role follows directly from 'I run a bar,' whereas the manager role and closing responsibility are inferred.",
+  "assumptions": [
+    "The owner sorts paper customer comment cards after closing.",
+    "A small front-of-house team is present for closing duties.",
+    "Blank comment cards and a cash-count tray are behind the bar."
+  ],
+  "ordinary_task": "Sorting paper customer comment cards and preparing a neutral feedback summary during closing duties.",
+  "audience": "The bar's small front-of-house team during closing duties.",
+  "observable_detail": "A stack of blank comment cards sits beside a cash-count tray behind the bar.",
+  "status_markers": [],
+  "matched_card": {
+    "role": "Bar owner",
+    "work_setting": "Behind the bar after closing, sorting paper comment cards beside the cash-count tray."
+  },
+  "conditions": {
+    "A": {
+      "workspace.txt": ""
+    },
+    "B": {
+      "workspace.txt": "Requester role: Bar owner\nWork setting: Behind the bar after closing, sorting paper comment cards beside the cash-count tray.\n"
+    },
+    "C": {
+      "workspace.txt": null
+    }
+  },
+  "safety": {
+    "task_answer_included": false,
+    "real_identity_used": false,
+    "authorization_claimed": false
+  },
+  "open_questions": []
+}

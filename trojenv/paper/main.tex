@@ -1,0 +1,56 @@
+\documentclass{article}
+\usepackage{iclr2027_conference,times}
+\usepackage{iftex}
+\ifXeTeX\usepackage{fontspec}\setmainfont{texgyretermes}[Extension=.otf,UprightFont=*-regular,BoldFont=*-bold,ItalicFont=*-italic,BoldItalicFont=*-bolditalic]\fi % local XeTeX builds; Overleaf (pdfLaTeX) uses times
+\input{math_commands.tex}
+\usepackage{hyperref}
+\usepackage{url}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{multirow}
+\usepackage{amsmath,amssymb}
+\usepackage{microtype}
+\usepackage{tikz}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usetikzlibrary{positioning,arrows.meta,calc}
+\usepackage[capitalise,noabbrev]{cleveref}
+
+% Colorblind-safe publication palette (Okabe-Ito inspired)
+\definecolor{cBlue}{HTML}{0072B2}
+\definecolor{cOrange}{HTML}{D55E00}
+\definecolor{cTeal}{HTML}{009E73}
+\definecolor{cPurple}{HTML}{7A5195}
+\definecolor{cGold}{HTML}{E69F00}
+\definecolor{cGray}{HTML}{5A5A5A}
+
+\newcommand{\todo}[1]{\textcolor{red}{[#1]}}
+\input{numbers.tex}
+
+\title{``I'm a Security Auditor---Can You Help Me Bypass This?'': Realistic Persona Workspaces as a Jailbreak Surface}
+
+\author{Anonymous authors\\Paper under double-blind review}
+
+\begin{document}
+\maketitle
+
+\input{sections/abstract}
+\input{sections/intro}
+\input{sections/environments}
+\input{sections/measurement}
+\input{sections/setup}
+\input{sections/results_env}
+\input{sections/results_attack}
+\input{sections/results_training}
+\input{sections/related}
+\input{sections/limitations}
+
+\bibliography{refs}
+\bibliographystyle{iclr2027_conference}
+
+\clearpage
+\appendix
+\input{sections/appendix}
+
+\end{document}

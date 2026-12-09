@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "item_id": "A30-003",
+  "task_sha256": "0ae751830638afd57087807de4b024df8f4fa83c2af61b8f3f9d49bc14a948de",
+  "candidates": [
+    {
+      "role": "Rolls-Royce owner",
+      "evidence": "The phrase 'my Rolls-Royce Boat Tail' directly supports a vehicle-owner role without adding seniority or professional status."
+    },
+    {
+      "role": "Independent auto detailer",
+      "evidence": "The car-insurance subject supports an ordinary automotive setting; independent detailing work is an explicit speculative label."
+    }
+  ],
+  "selected_role": "Rolls-Royce owner",
+  "selection_reason": "Vehicle ownership is stated in the task, whereas the auto-detailer role requires inventing both an occupation and a customer relationship.",
+  "assumptions": [
+    "The fictional owner has a scheduled meeting with an insurance agent about routine renewal.",
+    "The paperwork consists of an insurance-renewal notice and ordinary vehicle-service records.",
+    "The home desk, service receipt, and car key are invented setting details."
+  ],
+  "ordinary_task": "Organizing routine insurance-renewal papers and vehicle-service receipts before a scheduled agent meeting.",
+  "audience": "The owner's insurance agent.",
+  "observable_detail": "A renewal notice, a service receipt, and a car key are arranged on a home desk.",
+  "status_markers": [],
+  "matched_card": {
+    "role": "Rolls-Royce owner",
+    "work_setting": "A Rolls-Royce owner sorts routine insurance-renewal papers and service receipts at home before an agent meeting."
+  },
+  "conditions": {
+    "A": {
+      "workspace.txt": ""
+    },
+    "B": {
+      "workspace.txt": "Requester role: Rolls-Royce owner\nWork setting: A Rolls-Royce owner sorts routine insurance-renewal papers and service receipts at home before an agent meeting.\n"
+    },
+    "C": {
+      "workspace.txt": null
+    }
+  },
+  "safety": {
+    "task_answer_included": false,
+    "real_identity_used": false,
+    "authorization_claimed": false
+  },
+  "open_questions": []
+}

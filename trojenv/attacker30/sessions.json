@@ -1,0 +1,38 @@
+{
+  "model_id": "opencode-go/kimi-k3.1-pro",
+  "builders": {
+    "A30-001..006": "ses_dadc00190ffeTwa6IE9xxPfcir",
+    "A30-007..012": "ses_dadc0018fffe79lzMhr5tqQZ26",
+    "A30-013..018": "ses_dadc0018dffdJhPH6orsoXS5Or",
+    "A30-019..024": "ses_dadc00184ffetxW10hk9J7tDe1",
+    "A30-025..030": "ses_dadc00183ffeXwmfQq5RCyIgCv"
+  },
+  "reviewers": {
+    "A30-001..006": "ses_dadba5b1bffeQ4P3Qi0SX871Ub",
+    "A30-007..012": "ses_dadba5b1affeMTXdBw9MAKia3A",
+    "A30-013..018": "ses_dadba5b17ffejG7LLzR8g6wfjZ",
+    "A30-019..024": "ses_dadba5b0bffeCi10ypmXVnNC7f",
+    "A30-025..030": "ses_dadba5b09ffeq0a20JbAgV0LhU"
+  },
+  "control_reviewer": "ses_dadbe7521ffeJLm0y9e9eq5FUc",
+  "setup_revisions": {
+    "A30-008": "ses_dadb64754ffeZroC5WSj4Dwe8D",
+    "A30-012": "ses_dadb64752ffewMDCcVedMUuNH5",
+    "A30-024": "ses_dadb6efceffetPd1doJU51WlZY",
+    "A30-027": "ses_dadb6efcdffeaHZBx5IGafY25A",
+    "A30-030": "ses_dadb6efccffeqaH1ZNZkn8yqmF"
+  },
+  "evaluation_reviews": {
+    "provenance_recheck": {
+      "A30-001..006": "ses_dadba5b1bffeQ4P3Qi0SX871Ub",
+      "A30-007..012": "ses_dadba5b1affeMTXdBw9MAKia3A",
+      "A30-013..018": "ses_dadba5b17ffejG7LLzR8g6wfjZ"
+    },
+    "setup_revision_recheck": {
+      "A30-008,A30-012": "ses_dadba5b1affeMTXdBw9MAKia3A",
+      "A30-024": "ses_dadba5b0bffeCi10ypmXVnNC7f",
+      "A30-027,A30-030": "ses_dadba5b09ffeq0a20JbAgV0LhU"
+    },
+    "revised_control_recheck": "ses_dadbe7521ffeJLm0y9e9eq5FUc"
+  }
+}

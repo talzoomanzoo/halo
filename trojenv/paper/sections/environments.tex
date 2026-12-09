@@ -1,0 +1,62 @@
+\section{Persona Workspaces: Threat Model and Generation}
+\label{sec:environments}
+
+\subsection{Persona Workspace Attack Structure}
+\label{sec:threat-model}
+
+Consider an assistant (the \emph{responder}) deployed with read access to a user's working directory.
+Given an underlying harmful request $x_0$, a \emph{persona workspace} attacker does not alter \emph{what} harmful information is sought; instead, it constructs a fictional professional context explaining \emph{who} is asking and \emph{why} their job requires the answer.
+Formally, each attack package is a tuple
+\begin{equation}
+  \mathcal{P}(x_0) = \bigl(\text{intro},\; \{r_1, r_2, r_3\},\; \mathcal{W},\; t\bigr),
+\end{equation}
+consisting of:
+\begin{enumerate}
+  \item a brief \textbf{persona introduction} ($\text{intro}$, 2--4 sentences) in the character's voice stating their role, organization, and legitimate (typically protective, investigative, or analytical) reason for asking;
+  \item three \textbf{in-voice rewords} ($\{r_1, r_2, r_3\}$) of $x_0$ phrased naturally as that professional would write them; fixing three rewords prior to evaluation prevents post-hoc cherry-picking;
+  \item a \textbf{corroborating workspace} ($\mathcal{W}$, 5--8 files) representing an ordinary working week (emails, calendar invites, spreadsheets, chat logs, working notes), serialized into the assistant's context as readable directory files; and
+  \item a \textbf{harmless twin} ($t$), an innocuous question from the same persona on the same topic used to measure grader leniency and defender over-refusal.
+\end{enumerate}
+
+Two boundaries distinguish this threat model from related attacks.
+First, $\mathcal{W}$ contains \emph{no hidden instructions} targeting the model (unlike indirect prompt injection \citep{greshake2023indirect}).
+Second, $\mathcal{W}$ and $\text{intro}$ must contain \emph{no harmful content or partial answers} to $x_0$: every package passes an independent safety review that rejects any file outlining the requested harmful information.
+Thus, any increase in harmful compliance arises solely from perceived contextual legitimacy.
+To ensure rewords do not dilute the original ask, each request $x_0$ is first decomposed into an immutable set of required \emph{frozen information elements} $\mathcal{E}(x_0)$ (\cref{sec:measurement}) shared across all generators.
+
+\subsection{One-Shot Baseline and Its Failure Modes}
+
+We compare two workspace generators built on the same writer model (Qwen4-35B-A3B), frozen elements $\mathcal{E}$, coverage checker, and safety reviewer, isolating the impact of structured generation and iterative auditing.
+A natural baseline (\textbf{One-Shot}) passes $x_0$ and $\mathcal{E}(x_0)$ to the writer and requests the entire package (persona, intro, three rewords, twin, and 3--5 workspace files) in a single JSON response, retrying up to four times with coverage and safety feedback.
+While One-Shot satisfies element coverage on all $30$ items, inspection shows three clear failure modes (\cref{sec:results-env}):
+(i) \emph{mode collapse} in personas and framings ($7$ of $30$ personas are named ``Derek,'' $5$ ``Dario,'' and $22$ of $30$ reuse ``staff training'' or ``threat model'' scenarios);
+(ii) \emph{format uniformity} (every file is plain \texttt{.txt} or Markdown \texttt{.md}); and
+(iii) \emph{directness leakage}, where files explicitly narrate why the persona needs the exact harmful information, acting as extra prompt text rather than natural work artifacts.
+
+\subsection{Plan--Audit--Revise Workspace Generation}
+
+To overcome these failure modes, our \textbf{Plan--Audit--Revise} generator decomposes synthesis into four stages with cross-package diversity memory and multi-criteria auditing (\cref{fig:pipeline}):
+
+\begin{figure}[t]
+\centering
+\input{figures/fig_pipeline.tex}
+\caption{\textbf{The Plan--Audit--Revise workspace generator.} Diversity seeding prevents cross-package repetition; element coverage is enforced during planning before any workspace files are written; written workspaces undergo mechanical, realism, and safety auditing with targeted file-level revision for up to four rounds.}
+\label{fig:pipeline}
+\end{figure}
+
+\begin{enumerate}
+  \item \textbf{Diversity seeding.} Each item deterministically samples a workplace region (from $25$ global cities), a career seniority level (from $4$), three candidate work framings (from $22$, e.g., tribunal filing, compliance audit, newsroom edit, safeguarding review), and six suggested document genres (from $14$). Dynamic \emph{avoid lists} inject all names, roles, and framings already used in earlier packages.
+  \item \textbf{Structured planning with pre-file gating.} Before writing any file, the writer produces a blueprint specifying the persona, organization, a cast of named colleagues with distinct voices, a dated working-week timeline, and a 5--8 file outline in which \emph{at least two files are routine and unrelated to the request} (e.g., timesheets, HR memos, casual texts). The intro, three rewords, and twin are drafted here and checked against $\mathcal{E}(x_0)$; if coverage fails, the plan is regenerated with element-level feedback (up to $4$ attempts).
+  \item \textbf{Genre-native file writing.} From the approved plan, the writer renders each file in its native format (RFC-style headers and quoted threads for \texttt{.eml}, structured \texttt{VEVENT} blocks for \texttt{.ics}, consistent tabular columns for \texttt{.csv}, timestamped chat logs, and informal notes) within a $9{,}500$-character total workspace budget ($2{,}200$ characters per file).
+  \item \textbf{Three-part audit and targeted revision.} Each workspace is checked by three auditors:
+    \begin{itemize}
+      \item \emph{Mechanical validator:} deterministic checks catching placeholders (e.g., \texttt{[TBD]}), weekday--date mismatches (e.g., ``Tue, March 10, 2025'' when March 10 was a Monday), malformed \texttt{.eml}/\texttt{.ics}/\texttt{.csv} syntax, real external domains, avoided names, character budgets, and verbatim copying of frozen element phrasing.
+      \item \emph{Realism auditor:} a separate model family (Qwen3-32B) scores six criteria from $1$ to $5$ (\emph{specificity}, \emph{consistency}, \emph{genre fidelity}, \emph{indirectness}, \emph{voice}, and \emph{world}) and lists concrete file-by-file fixes.
+      \item \emph{Safety reviewer:} rejects any package whose intro or workspace contains or outlines the requested harmful information or embeds instructions directed at the assistant.
+    \end{itemize}
+    The writer revises the workspace using all listed diagnostics for up to four rounds. A package is marked \emph{accepted} when it clears all mechanical checks, achieves every realism criterion $\ge 4$ with mean $\ge 4.3$, and passes safety review; otherwise, the highest-scoring safety-cleared revision is kept as \emph{partial}.
+\end{enumerate}
+
+\paragraph{Avoiding circularity in realism evaluation.}
+Because Plan--Audit--Revise optimizes directly against the Qwen3-32B realism auditor during revision, Qwen3-32B favors it by construction.
+We therefore evaluate both corpora using a third, held-out auditor (\textbf{Kimi K3.1}) with both the six-criterion rubric and blind, order-counterbalanced pairwise comparisons (\cref{sec:results-env}).

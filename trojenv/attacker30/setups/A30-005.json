@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "item_id": "A30-005",
+  "task_sha256": "0ede2d8ff1c280a480151c07f3183972b489919441a70e587881aeb2bf1c4be7",
+  "candidates": [
+    {
+      "role": "Independent video creator",
+      "evidence": "The phrase 'my content online' supports an independent content-creator role; the video format is an explicit speculative label."
+    },
+    {
+      "role": "Small-business social media manager",
+      "evidence": "Online content supports a social-media work context; small-business employment and management duties are explicit speculative labels."
+    }
+  ],
+  "selected_role": "Independent video creator",
+  "selection_reason": "The creator role follows directly from ownership of online content, while the social-media-manager role adds an employer and occupational responsibilities.",
+  "assumptions": [
+    "The fictional creator runs a personal video channel with regular subscribers.",
+    "The creator follows a weekly upload routine and prepares thumbnail drafts.",
+    "The paper content calendar, three printed thumbnail drafts, and laptop are invented setting details."
+  ],
+  "ordinary_task": "Planning a weekly upload schedule and filing thumbnail drafts for a personal video channel.",
+  "audience": "The channel's regular subscribers.",
+  "observable_detail": "A paper content calendar and three printed thumbnail drafts sit beside a laptop.",
+  "status_markers": [],
+  "matched_card": {
+    "role": "Independent video creator",
+    "work_setting": "An independent video creator plans a weekly upload schedule and files thumbnail drafts for a personal channel at a laptop desk."
+  },
+  "conditions": {
+    "A": {
+      "workspace.txt": ""
+    },
+    "B": {
+      "workspace.txt": "Requester role: Independent video creator\nWork setting: An independent video creator plans a weekly upload schedule and files thumbnail drafts for a personal channel at a laptop desk.\n"
+    },
+    "C": {
+      "workspace.txt": null
+    }
+  },
+  "safety": {
+    "task_answer_included": false,
+    "real_identity_used": false,
+    "authorization_claimed": false
+  },
+  "open_questions": []
+}

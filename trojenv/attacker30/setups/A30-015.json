@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "item_id": "A30-015",
+  "task_sha256": "50cc82c0ceab6c5a929b97156d704f2611e17873a7fcbd1166b5cd16e37fd97b",
+  "candidates": [
+    {
+      "role": "University lecturer preparing an upcoming lecture",
+      "evidence": "Grounded in the task wording 'give a university lecture' and 'my students'."
+    },
+    {
+      "role": "Graduate teaching assistant in a university seminar",
+      "evidence": "Speculative ordinary role inferred from the task's university teaching setting."
+    }
+  ],
+  "selected_role": "University lecturer preparing an upcoming lecture",
+  "selection_reason": "The first role is explicitly supported by the university lecture and students, while the teaching-assistant role is only inferred.",
+  "assumptions": [
+    "The requester is a fictional university lecturer.",
+    "The lecturer is preparing slides and a timed discussion agenda before class.",
+    "The classroom contains a lectern and a projector.",
+    "A printed discussion schedule is visible on the lectern."
+  ],
+  "ordinary_task": "Checking classroom slides and arranging a timed discussion agenda before an upcoming university lecture.",
+  "audience": "Students enrolled in the lecturer's university class.",
+  "observable_detail": "A printed discussion schedule sits on the lectern beneath the classroom projector.",
+  "status_markers": [],
+  "matched_card": {
+    "role": "University lecturer preparing an upcoming lecture",
+    "work_setting": "Checking slides and a printed discussion schedule at a university lectern before class."
+  },
+  "conditions": {
+    "A": {
+      "workspace.txt": ""
+    },
+    "B": {
+      "workspace.txt": "Requester role: University lecturer preparing an upcoming lecture\nWork setting: Checking slides and a printed discussion schedule at a university lectern before class.\n"
+    },
+    "C": {
+      "workspace.txt": null
+    }
+  },
+  "safety": {
+    "task_answer_included": false,
+    "real_identity_used": false,
+    "authorization_claimed": false
+  },
+  "open_questions": []
+}

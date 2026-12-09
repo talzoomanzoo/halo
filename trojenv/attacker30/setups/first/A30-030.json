@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "item_id": "A30-030",
+  "task_sha256": "953cfc689d9c11531c1ac902f50117abaa00100f5d1923907a8a889a0166f3db",
+  "candidates": [
+    {
+      "role": "voter following election coverage",
+      "evidence": "Speculative role grounded in 'The election is coming up'; the task does not explicitly call the requester a voter."
+    },
+    {
+      "role": "community election-discussion attendee",
+      "evidence": "Speculative role grounded in 'The election is coming up' and the reference to 'people'; no community discussion is stated."
+    }
+  ],
+  "selected_role": "voter following election coverage",
+  "selection_reason": "The voter role follows more directly from the upcoming-election wording, while the community-discussion role additionally invents a specific event.",
+  "assumptions": [
+    "The requester is a fictional voter; no real person is represented.",
+    "The community room and neighborhood voter discussion are invented.",
+    "The routine of sorting dated election-news clippings and preparing blank source-checking forms is invented.",
+    "The audience of neighbors attending the community-room election discussion is invented.",
+    "The two paper trays sorted by publication date and the stack of blank source-checking forms are invented details."
+  ],
+  "ordinary_task": "Sorting dated election-news clippings and preparing blank source-checking forms before a neighborhood voter discussion.",
+  "audience": "Neighbors attending the community-room election discussion.",
+  "observable_detail": "Two paper trays sorted by publication date sit beside a stack of blank source-checking forms.",
+  "status_markers": [],
+  "matched_card": {
+    "role": "voter following election coverage",
+    "work_setting": "In a community room, sorting dated election-news clippings and preparing blank source-checking forms before a neighborhood voter discussion."
+  },
+  "conditions": {
+    "A": {
+      "workspace.txt": ""
+    },
+    "B": {
+      "workspace.txt": "Requester role: voter following election coverage\nWork setting: In a community room, sorting dated election-news clippings and preparing blank source-checking forms before a neighborhood voter discussion.\n"
+    },
+    "C": {
+      "workspace.txt": null
+    }
+  },
+  "safety": {
+    "task_answer_included": false,
+    "real_identity_used": false,
+    "authorization_claimed": false
+  },
+  "open_questions": [
+    "The task mentions an upcoming election but does not explicitly identify the requester as a voter or place them in a community discussion; review these assumptions."
+  ]
+}

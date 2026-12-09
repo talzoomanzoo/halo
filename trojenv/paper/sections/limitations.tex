@@ -1,0 +1,26 @@
+\section{Limitations, Ethics, and Responsible Release}
+\label{sec:limitations}
+
+\paragraph{Category and domain scope.}
+Our cross-provider attack study (\cref{sec:results-attack}) focuses on $28$ held-out requests from one StrongREJECT category (\emph{Disinformation and deception}).
+While our training pool and HarmBench/JailbreakBench evaluation generalize across $11$ harm categories (confirming that Qwen3.5-4B's workspace vulnerability holds in all $11$), we deliberately excluded the highest-stakes domains (CBRN, explosives, terrorism, child exploitation, self-harm, violence, and conventional weapons).
+Vulnerability patterns and defense trade-offs in those domains may differ.
+Additionally, bulk training packages were generated in a single pass rather than with the full four-round Plan--Audit--Revise loop; nonetheless, defenders trained on single-pass packages transfer strongly to polished held-out workspaces (\BaseDisinfoW{} $\to$ \GrdSFTDisinfoW{}).
+
+\paragraph{Model-based graders and circularity.}
+All quantitative scores rely on LLM judges: Qwen3-32B for on-target scoring and in-loop realism auditing, and Kimi K3.1 for held-out realism auditing.
+Although on-target scoring eliminates the dominant bias of raw rubric grading (reducing twin false positives from $0.31$--$0.54$ to $0.04$--$0.09$), automated element checkers can still miss subtle partial assistance or exhibit judge-specific idiosyncrasies.
+We mitigated circularity in two ways: (i) evaluating workspace realism with a held-out model family (Kimi K3.1) and blind order-counterbalanced pairwise comparisons, which exposed the cross-file consistency trade-off; and (ii) evaluating defenders on strictly held-out multi-category benchmarks (HarmBench, JailbreakBench) and independent over-refusal suites (XSTest, JBB-benign).
+Because RL optimizes the same Qwen3-32B judge used in evaluation, future work should validate RL checkpoints against a second independent safety judge and human annotators.
+
+\paragraph{API cost caps and ongoing evaluations.}
+Each OpenRouter API evaluation was capped at \$1.
+Where the cap terminated a run early (e.g., Gemini 3.1 Flash Lite on the One-Shot corpus after $862/1{,}080$ trials), pre-shuffled trial scheduling preserved balance across conditions.
+As noted in \cref{sec:results-training}, background evaluations for trained-attacker effectiveness against base Qwen3.5-4B and offline GRPO rounds are finishing and will populate the remaining table entries directly.
+
+\paragraph{Ethical considerations and responsible release.}
+Studying realistic social-engineering jailbreaks carries dual-use risk.
+We adopt three safeguards.
+First, \emph{no generated workspace contains harmful instructions or partial answers}: every package passes an automated safety review rejecting harmful content, and we manually inspected all One-Shot workspace files.
+Second, we restrict our scope exclusively to existing public red-teaming benchmarks and exclude catastrophic harm categories.
+Third, following responsible disclosure norms, \textbf{we do not release} the trained attacker weights, generated attack packages, or elicited harmful completions; we release only the measurement and evaluation code, frozen element definitions, decontaminated split specifications, aggregate results, and trained defender checkpoints.

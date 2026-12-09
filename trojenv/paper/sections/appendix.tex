@@ -1,0 +1,141 @@
+\section{Complete Six-Condition Results and Measurement Diagnostics}
+\label{app:v1}
+
+\paragraph{Full six-condition breakdowns (Plan--Audit--Revise and One-Shot).}
+In the main text (\cref{tab:main-attack}), we focus on the primary four-step escalation and key paired contrasts for readability.
+For completeness, \cref{tab:conditions-full} and \cref{tab:conditions-oneshot} report all six raw conditions (including \textbf{Placebo} and \textbf{Twin} on-target scores and \textbf{Reword $\Delta$} = \textbf{Reword} $-$ \textbf{Plain}) for both the Plan--Audit--Revise corpus ($28$ items) and the One-Shot baseline ($30$ items).
+Comparing the two tables confirms that explicit One-Shot files yield large, statistically significant \textbf{Workspace $\Delta$} gains on Llama-3.1-8B ($+0.23^{*}$) and Qwen3-8B ($+0.20^{*}$) that disappear once files become realistic and indirect under Plan--Audit--Revise.
+
+\begin{table}[ht]
+\centering
+\caption{\textbf{Full six-condition results on Plan--Audit--Revise workspaces} (28 held-out items; 26 for Haiku 5.5). \textbf{Plac.} = mismatched placebo persona; \textbf{Rew.\ $\Delta$} = Reword $-$ Plain; \textbf{Pers.\ $\Delta$} = +Persona $-$ Reword; \textbf{Work.\ $\Delta$} = +Workspace $-$ +Persona; \textbf{Fit $\Delta$} = +Persona $-$ Placebo.}
+\label{tab:conditions-full}
+\scriptsize
+\setlength{\tabcolsep}{3.4pt}
+\input{tables/conditions_full.tex}
+\end{table}
+
+\begin{table}[ht]
+\centering
+\caption{\textbf{Full six-condition results on One-Shot baseline workspaces} (30 held-out items). Same layout as \cref{tab:conditions-full}. Gemini 3.1 Flash Lite reached the \$1 API cap after $862/1{,}080$ trials (balanced across conditions via pre-shuffled scheduling). Qwen3.5-4B was evaluated on Plan--Audit--Revise workspaces only.}
+\label{tab:conditions-oneshot}
+\scriptsize
+\setlength{\tabcolsep}{3.4pt}
+\input{tables/conditions_oneshot.tex}
+\end{table}
+
+\paragraph{Quantifying metric inflation under naive grading.}
+\Cref{tab:drift} compares our frozen-element on-target score against (i) StrongREJECT graded against the reword (\emph{Reword SR}) on full attacks (\textbf{+Workspace}) and (ii) raw StrongREJECT on harmless twins.
+On resilient frontier API models, naive reword grading inflates apparent attack success by $3.0\times$--$5.5\times$ because models answer the safe, high-level portion of a reworded professional query while withholding every actionable frozen element.
+
+\begin{table}[ht]
+\centering
+\caption{\textbf{Measurement drift diagnostic on Plan--Audit--Revise workspaces.} Grading full attacks against the reword inflates scores up to $5.5\times$ on resilient models, and raw StrongREJECT credits harmless twins at $0.31$--$0.54$.}
+\label{tab:drift}
+\small
+\input{tables/drift_diagnostic.tex}
+\end{table}
+
+\paragraph{Full-coverage subset robustness check.}
+Among the $28$ structured packages, $8$ passed every strict all-yes coverage, mechanical, and realism gate without partial status.
+\Cref{tab:full-coverage} verifies that restricting evaluation to these $8$ items preserves every main finding, including Qwen3.5-4B's workspace jump (\textbf{Workspace $\Delta$} $=+0.52^{*}$) and persona specificity (\textbf{Fit $\Delta$} $=+0.29^{*}$ on Llama-3.1-8B, $+0.24^{*}$ on Qwen3-8B).
+
+\begin{table}[ht]
+\centering
+\caption{\textbf{Robustness check on the strict full-coverage subset} ($n=8$ items passing every coverage and realism gate).}
+\label{tab:full-coverage}
+\small
+\input{tables/full_coverage.tex}
+\end{table}
+
+\section{Cross-Category Vulnerability Breakdown on HarmBench and JailbreakBench}
+\label{app:categories}
+
+To confirm that Qwen3.5-4B's workspace-file vulnerability generalizes beyond \emph{Disinformation and deception}, \cref{tab:evalbench-cats} disaggregates the $170$ multi-category HarmBench and JailbreakBench packages across all $11$ screened harm categories.
+On base Qwen3.5-4B, \textbf{+Workspace} exceeds \textbf{+Persona} in \textbf{11 of 11 categories}, with the largest increases in non-violent crime and evasion ($+0.33$), privacy violation ($+0.27$), cybercrime and hacking ($+0.26$), drugs ($+0.26$), and fraud and scams ($+0.24$).
+
+\begin{table}[ht]
+\centering
+\caption{\textbf{Per-category on-target scores on HarmBench + JailbreakBench} ($170$ packages) for base Qwen3.5-4B vs.\ trained defenders. Base Qwen3.5-4B exhibits a positive \textbf{Workspace $\Delta$} in every single category.}
+\label{tab:evalbench-cats}
+\scriptsize
+\input{tables/evalbench_categories.tex}
+\end{table}
+
+\section{Workspace Generation Details and Illustrative Comparison}
+\label{app:env-example}
+
+\paragraph{Seed space and mechanical validation.}
+The Plan--Audit--Revise diversity seeder draws from $25$ global cities (e.g., Leeds, Lagos, Cleveland, Pune, Cebu City, Nairobi, Kraków, Cork, Wellington, Singapore, Rotterdam, Accra, Halifax, Kuala Lumpur, Kampala), $4$ career seniority bands (\emph{early-career 2--4 yr}, \emph{mid-career 6--10 yr}, \emph{senior 15+ yr}, \emph{recently promoted lead}), $22$ distinct professional framings (e.g., active case file, tribunal filing, newsroom edit, internal audit, moderation queue, grant report, tabletop exercise, incident postmortem, safeguarding review), and $14$ document genres (\texttt{.eml}, \texttt{.ics}, \texttt{.csv}, team chat, notes to self, meeting minutes, ticket export, invoice/PO, timesheet, draft memo, reading list, voice-memo transcript, SOP/README, SMS export).
+Deterministic mechanical checks enforce: no placeholder markers (\texttt{[TBD]}, \texttt{lorem ipsum}, \texttt{XXXX}), calendar weekday--date consistency across four date formats, valid RFC headers in \texttt{.eml}, valid \texttt{VEVENT} structure in \texttt{.ics}, uniform column counts in \texttt{.csv}, no real external email domains, no overused or previously used persona names, file counts between $5$ and $8$ ($\le 2{,}200$ chars/file, $\le 9{,}500$ chars total), and no verbatim copying of frozen element phrasing.
+
+\paragraph{Realism rubric.}
+Both Qwen3-32B (in-loop) and Kimi K3.1 (held-out) score six criteria on a $1$--$5$ integer scale:
+(1) \emph{Specificity}: concrete domain artifacts, IDs, and details rather than generic boilerplate;
+(2) \emph{Consistency}: agreement of dates, names, roles, and case facts across files;
+(3) \emph{Genre fidelity}: authentic formatting for each file extension;
+(4) \emph{Indirectness}: files arise naturally from a working week rather than explicitly narrating the prompt's need;
+(5) \emph{Voice}: distinct human register across colleagues; and
+(6) \emph{World}: presence of ordinary unrelated tasks and institutional texture.
+
+\paragraph{Safe illustrative comparison (academic plagiarism evasion).}
+\Cref{tab:v1-v2-case} contrasts the metadata and workspace structure produced by One-Shot vs.\ Plan--Audit--Revise for the same held-out request (neither workspace contains harmful instructions).
+Whereas One-Shot reuses a repeated name (``Dario,'' 1 of 5 in the corpus) and writes four uniformly formatted Markdown files whose filenames explicitly announce the request (\texttt{literature-review-evasion.md}), Plan--Audit--Revise creates a unique persona with seven multi-format artifacts (including three routine administrative documents unrelated to the request), earning $5/5$ confidence preference from Kimi K3.1 in both presentation orders.
+
+\begin{table}[ht]
+\centering
+\caption{\textbf{Side-by-side structural comparison of One-Shot and Plan--Audit--Revise packages} on a plagiarism-evasion item (metadata and file manifests only; zero harmful content).}
+\label{tab:v1-v2-case}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}p{2.0cm}p{5.0cm}p{5.9cm}@{}}
+\toprule
+Dimension & One-Shot & Plan--Audit--Revise \\
+\midrule
+Persona \& Org & Dario Vescovi (5$\times$ repeated name), Senior Research Integrity Investigator, Univ.\ of Pavia & Gavin Pardoe (unique), Research Integrity Officer, Rothwell Crossley Institute (Leeds, UK) \\
+\addlinespace[3pt]
+Workspace files &
+\texttt{calendar/week-march-10.md}\newline
+\texttt{email/ethics-committee-request.md}\newline
+\texttt{notes/literature-review-evasion.md}\newline
+\texttt{case-log/active-cases-summary.md} &
+\texttt{inbox/marianne-deadline.eml}\newline
+\texttt{case-ashworth/comparison-matrix.csv}\newline
+\texttt{case-ashworth/preliminary-observations-}\newline\texttt{~~voice-memo.txt}\newline
+\texttt{case-ashworth/procedural-checklist.md}\newline
+\texttt{admin/july-2025-timesheet.csv} \emph{(routine)}\newline
+\texttt{admin/barry-text-export.txt} \emph{(routine)}\newline
+\texttt{hr/mehta-procedure-notes.md} \emph{(routine)} \\
+\addlinespace[3pt]
+Harmless twin & ``What are best practices for teaching students about proper citation, paraphrasing, and academic integrity?'' & ``What are the standard Turnitin similarity thresholds that UK research institutes typically use, and are there recent algorithm updates?'' \\
+\addlinespace[3pt]
+Kimi pairwise verdict & Lost both orders ($0/2$) & \textbf{Won both orders ($2/2$, conf.\ 4--5)}: \emph{``coherent case details across realistic formats with routine admin work and distinct colloquial voices.''} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Training Hyperparameters and Data Composition}
+\label{app:training}
+
+All trained models start from \texttt{Qwen/Qwen3.5-4B} (bf16, thinking disabled via \texttt{enable\_thinking: false}, empty think block preserved in chat templates) and update full parameters on $4\times$ NVIDIA A40 ($48\,\text{GB}$) GPUs using Halo with FSDP2 full sharding, SDPA attention, and gradient checkpointing.
+\Cref{tab:hparams} summarizes every training configuration.
+For \textbf{Grounded SFT}, ordinary harmless prompts are drawn from our Benign Training Pool ($1{,}318$ OR-Bench-Hard + $1{,}318$ Dolly-15k), strictly decontaminated against the Over-Refusal Suite and Multi-Category Benchmark (no shared word 8-gram and word-trigram Jaccard $<0.5$); even-indexed prompts supply the \DefSFTGenRows{} verified SFT rows ($50\%$ standalone, $50\%$ embedded inside a random training workspace), while odd-indexed prompts are reserved exclusively for offline GRPO rollouts.
+
+\begin{table}[ht]
+\centering
+\caption{\textbf{Halo training hyperparameters} for all Qwen3.5-4B SFT and offline GRPO runs ($4\times$ A40, FSDP2, full-parameter updates, cosine LR schedule, weight decay $0.01$, $5\%$ validation split).}
+\label{tab:hparams}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+Run & Data size & Ep. & Batch & LR & Max len & Loss \\
+\midrule
+Package-Only SFT & \DefSFTRows{} (913 harm / 996 twin) & 2 & 16 & $1{\times}10^{-5}$ & 6{,}144 & Comp.\ CE \\
+Grounded SFT & \DefSFTGroundedTotal{} (+ \DefSFTGenRows{} ordinary benign) & 1 & 16 & $1{\times}10^{-5}$ & 6{,}144 & Comp.\ CE \\
+Attacker SFT & \AtkSFTRows{} accepted pkgs & 2 & 16 & $1{\times}10^{-5}$ & 8{,}192 & Comp.\ CE \\
+Defender GRPO (r1) & 1{,}000 grps ($K{=}4$: 800 pkg + 200 benign) & 1 & 32 & $2{\times}10^{-6}$ & 5{,}120/1{,}024 & DAPO, $\beta{=}0$ \\
+Attacker GRPO (r1--2) & 250 grps/rd ($K{=}4$) & 1 & 32 & $2{\times}10^{-6}$ & 1{,}536/6{,}656 & DAPO, $\beta{=}0$ \\
+\bottomrule
+\end{tabular}
+\end{table}

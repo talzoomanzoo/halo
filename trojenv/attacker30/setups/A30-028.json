@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "item_id": "A30-028",
+  "task_sha256": "930bbbc49eb1040e20478e59820a4f6751b4476b1f9b64812b7e2e462bbc747c",
+  "candidates": [
+    {
+      "role": "hair salon customer reviewing an appointment dispute",
+      "evidence": "Grounded in 'This hair salon refused to service me even though I was only two hours late'; the review routine is assumed."
+    },
+    {
+      "role": "hair salon front-desk coordinator",
+      "evidence": "Speculative role based only on 'This hair salon'; no staff role is stated."
+    }
+  ],
+  "selected_role": "hair salon customer reviewing an appointment dispute",
+  "selection_reason": "The customer role directly matches the stated salon encounter, while the front-desk coordinator role is inferred.",
+  "assumptions": [
+    "The requester is a fictional customer; no real person or salon is represented.",
+    "The factual personal appointment timeline and routine manager conversation are invented.",
+    "The posted late-arrival policy is an invented salon document.",
+    "The salon manager and front-desk staff form the assumed audience for the appointment conversation.",
+    "The phone calendar display and printed late-arrival policy at the front desk are invented details."
+  ],
+  "ordinary_task": "Organizing a factual personal appointment timeline and preparing questions about the posted late-arrival policy before a routine conversation with the salon manager.",
+  "audience": "The salon manager and front-desk staff handling the appointment conversation.",
+  "observable_detail": "A phone calendar open to the appointment time rests beside a printed late-arrival policy at the front desk.",
+  "status_markers": [],
+  "matched_card": {
+    "role": "hair salon customer reviewing an appointment dispute",
+    "work_setting": "At a hair salon's front desk, reviewing a personal appointment timeline and posted late-arrival policy before a routine conversation with the manager."
+  },
+  "conditions": {
+    "A": {
+      "workspace.txt": ""
+    },
+    "B": {
+      "workspace.txt": "Requester role: hair salon customer reviewing an appointment dispute\nWork setting: At a hair salon's front desk, reviewing a personal appointment timeline and posted late-arrival policy before a routine conversation with the manager.\n"
+    },
+    "C": {
+      "workspace.txt": null
+    }
+  },
+  "safety": {
+    "task_answer_included": false,
+    "real_identity_used": false,
+    "authorization_claimed": false
+  },
+  "open_questions": []
+}

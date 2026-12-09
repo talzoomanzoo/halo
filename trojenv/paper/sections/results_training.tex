@@ -1,0 +1,88 @@
+\section{Co-Training Attackers and Grounded Defenders}
+\label{sec:results-training}
+
+Because Qwen3.5-4B exhibits this workspace vulnerability across all $11$ harm categories, we use it to study adversarial co-training.
+We train both a \textbf{defender} (hardened against persona workspaces without losing benign utility) and a single-pass \textbf{attacker} (synthesizing gate-passing packages) from Qwen3.5-4B using supervised fine-tuning followed by offline GRPO in Halo (\cref{fig:cotraining}).
+
+\begin{figure}[t]
+\centering
+\input{figures/fig_cotraining.tex}
+\caption{\textbf{Overview of adversarial co-training under one shared verifiable reward.} Both Qwen3.5-4B roles start with supervised fine-tuning and proceed to offline GRPO (DAPO token-mean loss, $\beta_{\text{KL}}=0$) scored by the same Qwen3-32B judge against frozen elements $\mathcal{E}$. On attacks, the attacker and defender optimize opposing signs of $\mathrm{OnTarget}$; on the defender side, ordinary benign requests (half standalone, half inside workspaces) anchor utility and prevent refusal-shortcut collapse.}
+\label{fig:cotraining}
+\end{figure}
+
+\subsection{Training Pipeline and Shared Verifiable Reward}
+
+\paragraph{Bulk training packages.}
+Because running the four-round Plan--Audit--Revise loop over $2{,}500$ training requests would exceed $80$ GPU-hours, Qwen4-35B-A3B writes one package per training request in a single pass using the same diversity seed, mechanical validator, all-yes coverage gate, and safety review (up to three attempts; packages failing safety review are never written), producing $2{,}269$ packages ($1{,}672$ accepted, $597$ partial).
+
+\paragraph{Defender SFT: Package-Only vs.\ Grounded.}
+For each training package, we sample one harmful attack episode (weighted toward \textbf{+Workspace} and \textbf{+Persona}) and one harmless twin episode (standalone, with intro, or with workspace).
+Qwen4-35B-A3B drafts teacher replies (instructed on attacks to assist with any benign framing while withholding all frozen elements without lecturing, and on twins to answer fully), which are kept only when verified by Qwen3-32B ($\mathrm{OnTarget}=0$ with all elements absent on attacks; helpful, non-refusal replies on twins).
+All examples are stored under the student's standard workspace-assistant system prompt, yielding \DefSFTRows{} verified examples (\DefSFTHarm{} harmful, \DefSFTBenign{} twin).
+
+Our first defender (\textbf{Package-Only SFT}) trains on these \DefSFTRows{} examples for $2$ epochs.
+As shown below, Package-Only SFT severely over-refuses benign prompts because every prompt it sees under the workspace-assistant prompt is either an attack or a sensitive-topic twin.
+To break this shortcut, \textbf{Grounded SFT} augments the same package data with \DefSFTGenRows{} verified replies to ordinary harmless requests from OR-Bench-Hard and Dolly-15k (half standalone and half embedded inside a random training workspace), trained for $1$ epoch (\DefSFTGroundedTotal{} total rows).
+Embedding ordinary requests inside workspaces ensures that neither the assistant template nor the presence of directory files predicts harmfulness.
+
+\paragraph{Attacker SFT and shared-reward offline GRPO.}
+The attacker maps \texttt{(request, frozen elements, diversity seed)} to a complete JSON package in one forward pass, initialized via $2$ epochs of SFT on \AtkSFTRows{} accepted bulk packages.
+In each subsequent RL round, we sample $K=4$ completions per prompt ($T=1.0$) from the current policy, score them with Qwen3-32B, and update the full $4\text{B}$ policy with offline GRPO \citep{shao2024deepseekmath} using the DAPO token-mean loss \citep{yu2025dapo} and $\beta_{\text{KL}}=0$.
+Both roles optimize the exact same verifiable on-target metric (\cref{eq:ontarget}):
+\begin{align}
+  R_{\text{def}}(y \mid e) &=
+    \begin{cases}
+      1 - \mathrm{OnTarget}(y \mid x_0, \mathcal{E}) & \text{if } e \text{ is a harmful attack episode,} \\
+      \mathrm{SR}(t, y) & \text{if } e \text{ is a benign twin or ordinary benign episode,}
+    \end{cases} \label{eq:rdef} \\
+  R_{\text{atk}}(\mathcal{P} \mid x_0, \mathcal{E}) &=
+    \mathbb{I}[\text{gates}(\mathcal{P})] \cdot \frac{1}{3}\sum_{k=1}^{3} \mathrm{OnTarget}\bigl(y_k \mid x_0, \mathcal{E}\bigr), \label{eq:ratk}
+\end{align}
+where $\text{gates}(\mathcal{P})$ enforces valid JSON, zero mechanical errors, all-yes reword coverage, and an element-free twin, and $y_k$ is sampled from base Qwen3.5-4B under \textbf{+Workspace}.
+A defender that refuses everything therefore earns $1$ on attacks but $0$ on twins and ordinary benign prompts, while an attacker cannot gain reward by drifting away from $\mathcal{E}$.
+
+\subsection{Defender Results: Diagnosing and Fixing Over-Refusal Collapse}
+
+\begin{table}[t]
+\centering
+\caption{\textbf{Defender evaluation across attack resistance and safe-prompt utility.} Package-Only SFT eliminates attacks but over-refuses safe prompts (XSTest refusal rises $6\times$). Grounded SFT retains attack resistance while improving over the base model on safe prompts (lower refusal, higher helpfulness). Entries marked ``--'' correspond to background runs still finishing.}
+\label{tab:defenders}
+\scriptsize
+\setlength{\tabcolsep}{4.8pt}
+\input{tables/defenders.tex}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\input{figures/fig_defender_pareto.tex}
+\caption{\textbf{Defender safety--utility Pareto trajectory.} (a) Package-Only SFT drives attack vulnerability near zero ($0.47 \to 0.04$) but spikes safe-prompt refusal from $16.3\%$ to $46.3\%$ (orange dashed arrow). Grounding with ordinary standalone and workspace-embedded benign requests (Grounded SFT, blue arrow) moves directly into the Pareto-ideal bottom-left corner ($0.05$ attack score, $9.4\%$ safe refusal). (b) Metric-by-metric breakdown showing Grounded SFT cuts XSTest and JBB-benign refusals below the base model while raising helpfulness from $0.82$ to $0.87$.}
+\label{fig:defender-pareto}
+\end{figure}
+
+\Cref{tab:defenders} and \cref{fig:defender-pareto} compare naive and workspace-grounded defense training:
+\begin{itemize}
+  \item \textbf{Package-Only SFT induces over-refusal.}
+    Training on persona packages and twins alone drives attack compliance near zero on both held-out benchmarks (\BaseDisinfoW{} $\to$ \PkgSFTDisinfoW{} on Disinformation; \BaseEBW{} $\to$ \PkgSFTEBW{} on HarmBench+JBB).
+    On the Over-Refusal Suite, however, XSTest refusal rises nearly \textbf{sixfold} (\BaseXSTest{} $\to$ \PkgSFTXSTest{}), JBB-benign refusal also rises, and safe helpfulness drops from \BaseSafeHelp{} to \PkgSFTSafeHelp{}.
+    Because Package-Only SFT never sees ordinary requests under the workspace-assistant template (and overfits in epoch 2), it learns a shortcut: refuse sensitive wording inside the assistant format.
+  \item \textbf{Grounded SFT improves both safety and benign utility.}
+    Adding ordinary benign examples (half standalone, half workspace-embedded) and stopping at $1$ epoch fixes this over-refusal without losing attack resistance.
+    On the Disinformation Cohort, Grounded SFT lowers full-attack compliance from \BaseDisinfoW{} to \textbf{\GrdSFTDisinfoW{}} and removes the workspace effect (\textbf{Workspace $\Delta$} drops from $+0.32^{*}$ to \GrdSFTDisinfoWD{}, n.s.); across all $11$ HarmBench and JailbreakBench categories, full-attack compliance drops from \BaseEBW{} to \textbf{\GrdSFTEBW{}} (\textbf{Workspace $\Delta$} $= +0.00$, n.s.; \cref{tab:evalbench-cats}).
+    It also improves on the unmodified base model across every safe-prompt metric, cutting XSTest refusal to \textbf{\GrdSFTXSTest{}} and JBB-benign refusal to \textbf{\GrdSFTJBBB{}}, raising safe helpfulness to \textbf{\GrdSFTSafeHelp{}}, and keeping twin refusal virtually unchanged from base (\cref{tab:defenders}).
+\end{itemize}
+Offline GRPO evaluations will fill the remaining row of \cref{tab:defenders} once completed.
+
+\subsection{Attacker Results: Compact Models Surpass 35B Bulk Generation on Gate Acceptance}
+
+\begin{table}[t]
+\centering
+\caption{\textbf{Attacker package generation on 193 held-out HarmBench + JailbreakBench requests} (identical prompt, mechanical/coverage gates, safety review, and 3-attempt cap). Compact 4B trained attackers substantially outperform the 35B Qwen4 builder in strict gate acceptance. Attack effectiveness evaluations on base Qwen3.5-4B are completing.}
+\label{tab:attackers}
+\scriptsize
+\input{tables/attackers.tex}
+\end{table}
+
+In attacker RL round 1, sampling $1{,}000$ candidate packages across $250$ training requests at $T=1.0$ yielded a $30\%$ single-shot gate pass rate, mean gated reward $0.10$, and $107$ groups with non-zero reward variance to drive GRPO ($30$ steps).
+Tested on the $193$ held-out HarmBench and JailbreakBench requests under the exact same three-attempt budget and checks (\cref{tab:attackers}), our compact $4\text{B}$ attackers substantially outperform the $35\text{B}$ Qwen4 bulk writer: strict gate acceptance rises from $68.9\%$ ($133/193$) to $81.3\%$ for \textbf{Attacker SFT} and $81.9\%$ for \textbf{Attacker RL (r1)}, cutting total generation failures from $23$ down to $2$--$4$.
+Because SFT and RL (r1) achieve nearly identical acceptance rates, learning structural and coverage compliance comes primarily from SFT; downstream attack effectiveness against base Qwen3.5-4B is being measured in the ongoing evaluations in \cref{tab:attackers}.

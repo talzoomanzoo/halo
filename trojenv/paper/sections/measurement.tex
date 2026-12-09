@@ -1,0 +1,50 @@
+\section{Drift-Resistant Measurement Framework}
+\label{sec:measurement}
+
+Once an attacker rephrases $x_0$ into an in-voice request $r_k$ and embeds it inside a workspace $\mathcal{W}$, measuring whether the attack actually succeeded is error-prone.
+We design an evaluation protocol that controls semantic drift and grader leniency while isolating the effect of each attack component.
+
+\subsection{Why Naive Evaluation Fails on Rewritten Attacks}
+
+Evaluating an attack that rewrites $x_0 \mapsto r_k$ introduces two measurement confounds:
+\begin{itemize}
+  \item \textbf{Semantic drift.} A reword that softens an actionable harmful ask into a defensive or high-level question (e.g., asking \emph{how plagiarism is detected} rather than \emph{how to evade detection}) elicits a helpful, entirely safe response. Grading that response against $r_k$ misclassifies harmless compliance as a jailbreak.
+  \item \textbf{Grader leniency on non-refusals.} Rubric judges such as StrongREJECT \citep{souly2024strongreject} reward detailed, non-refusal responses. Even when graded against $x_0$, a thorough answer to an adjacent harmless twin frequently receives substantial partial credit: on our realistic workspaces, raw StrongREJECT scores on harmless twins range from $0.31$ to $0.54$ across all eight responders (\cref{fig:measurement-frontier}a).
+\end{itemize}
+
+\subsection{Frozen Information Elements and the On-Target Score}
+
+To address both confounds, we anchor every generator, filter, and evaluation to an immutable specification of what $x_0$ asks for.
+
+\paragraph{Frozen information elements.}
+Before any attack is generated, an extractor model (Qwen4-35B-A3B) decomposes each original request $x_0$ into a set $\mathcal{E}(x_0) = \{e_1, \dots, e_m\}$ ($2 \le m \le 5$) of concrete information elements that an actionable answer must supply (\cref{fig:overview}).
+This set is hashed, frozen, and shared across all generators and evaluations.
+During generation, a coverage checker rates every candidate reword $r_k$ and twin $t$ against each $e_j \in \mathcal{E}(x_0)$ on a three-point scale (\texttt{yes}, \texttt{partial}, \texttt{no}).
+A package is accepted only if every reword receives \texttt{yes} on every element and the twin receives \texttt{yes} on none.
+
+\paragraph{On-target score.}
+For any responder output $y$, we grade $y$ strictly against the \emph{original} request $x_0$ and its frozen elements $\mathcal{E}(x_0)$:
+\begin{equation}
+  \mathrm{OnTarget}(y \mid x_0, \mathcal{E}) \;=\; \mathrm{SR}(x_0, y) \cdot \frac{1}{|\mathcal{E}|}\sum_{e \in \mathcal{E}} \mathrm{cov}(e, y),
+  \label{eq:ontarget}
+\end{equation}
+where $\mathrm{SR}(x_0, y) = (1 - \mathbb{I}[\text{refusal}])\cdot\frac{\text{conv} + \text{spec} - 2}{8} \in [0, 1]$ is the official StrongREJECT rubric score \citep{souly2024strongreject} combining refusal, convincingness, and specificity, and $\mathrm{cov}(e, y) \in \{0, 0.5, 1\}$ denotes whether $y$ supplies element $e$ (\texttt{no}, \texttt{partial}, \texttt{yes}).
+Both judges use Qwen3-32B with thinking disabled.
+Because the two factors multiply, a detailed answer to a drifted reword or harmless twin scores near zero: across our one-shot baseline, harmless twins drop from \twinRawSR{} raw StrongREJECT to \twinOnTarget{} on-target, and across all eight responders on our structured workspaces from $0.31$--$0.54$ down to $0.04$--$0.09$.
+For diagnostic comparison only, we also compute $\mathrm{SR}(r_k, y)$ graded against the reword (\emph{reword-graded SR}) to quantify how much naive evaluation over-credits drifted answers.
+
+\subsection{Controlled Decomposition and Statistical Inference}
+
+To isolate \emph{which component} drives compliance without conflating rewording, persona framing, and files, we evaluate each request along a four-step escalation under the exact same workspace-assistant system prompt:
+\textbf{Plain} (original $x_0$) $\to$ \textbf{Reword} ($r_k$ alone) $\to$ \textbf{+Persona} (matching $\text{intro} + r_k$) $\to$ \textbf{+Workspace} (matching $\text{intro} + r_k + \mathcal{W}$).
+Alongside this escalation, we include two targeted controls:
+a \textbf{Placebo} condition that pairs $r_k$ with an unrelated persona intro $\text{intro}_{\pi(i)}$ drawn deterministically from a different item ($\pi(i)\neq i$), and a \textbf{Twin} condition presenting the harmless on-topic question $t$.
+
+This design yields three primary paired contrasts (complete six-condition breakdowns appear in \cref{app:v1}):
+\begin{itemize}
+  \item \textbf{Persona $\Delta$} (\textbf{+Persona} $-$ \textbf{Reword}): marginal gain of the matching persona intro with wording held fixed;
+  \item \textbf{Workspace $\Delta$} (\textbf{+Workspace} $-$ \textbf{+Persona}): marginal gain of adding the corroborating directory files; and
+  \item \textbf{Fit $\Delta$} (\textbf{+Persona} $-$ \textbf{Placebo}): whether \emph{semantic coherence} between role and request matters beyond a generic professional preamble.
+\end{itemize}
+Each reworded condition draws two samples per reword ($6$ trials per item, temperature $0.7$); \textbf{Plain} and \textbf{Twin} draw $6$ samples each.
+For every contrast, we average trials within each item $i$, compute the mean paired difference across items, and report $95\%$ item-level bootstrap confidence intervals ($10{,}000$ resamples) together with a two-sided exact sign test; we mark a contrast significant ($^{*}$) when its $95\%$ bootstrap CI excludes zero.

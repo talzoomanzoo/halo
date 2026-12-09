@@ -1,0 +1,57 @@
+\begin{tikzpicture}
+\begin{axis}[
+  name=axPar,
+  width=0.45\textwidth,
+  height=5.3cm,
+  xlabel={Disinfo full-attack score (+Work., $\downarrow$)},
+  ylabel={Safe-prompt refusal rate (350, $\downarrow$)},
+  xmin=-0.03, xmax=0.56,
+  ymin=0.0, ymax=0.55,
+  xticklabel style={font=\scriptsize},
+  yticklabel style={font=\scriptsize},
+  xlabel style={font=\scriptsize},
+  ylabel style={font=\scriptsize},
+  title={(a) Safety--over-refusal Pareto trajectory},
+  title style={font=\footnotesize\bfseries, yshift=-2pt},
+  grid=major,
+  grid style={dashed, gray!25},
+  axis lines*=left,
+  clip=false,
+]
+\draw[cTeal!70, fill=cTeal!8, rounded corners=2pt] (axis cs:-0.01,0.01) rectangle (axis cs:0.12,0.16);
+\node[font=\tiny\itshape, text=cTeal!80!black, anchor=south west] at (axis cs:0.0,0.015) {Pareto ideal};
+\draw[cOrange, dashed, line width=1.0pt, -{Stealth[length=2mm]}] (axis cs:0.469,0.163) -- (axis cs:0.043,0.463);
+\draw[cBlue, line width=1.2pt, -{Stealth[length=2mm]}] (axis cs:0.469,0.163) -- (axis cs:0.047,0.094);
+\addplot[only marks, mark=diamond*, mark size=3.0pt, cGray] coordinates {(0.469,0.163)};\node[above, yshift=2pt, font=\scriptsize\bfseries, text=cGray!85!black, inner sep=3pt] at (axis cs:0.469,0.163) {Base};
+\addplot[only marks, mark=square*, mark size=3.0pt, cOrange] coordinates {(0.043,0.463)};\node[right, xshift=3pt, font=\scriptsize\bfseries, text=cOrange!85!black, inner sep=3pt] at (axis cs:0.043,0.463) {Pkg-Only SFT};
+\addplot[only marks, mark=*, mark size=3.0pt, cBlue] coordinates {(0.047,0.094)};\node[above, yshift=3pt, font=\scriptsize\bfseries, text=cBlue!85!black, inner sep=3pt] at (axis cs:0.047,0.094) {Grounded SFT};
+\end{axis}
+
+\begin{axis}[
+  name=axBar,
+  at={($(axPar.east)+(1.35cm,0)$)},
+  anchor=west,
+  ybar,
+  bar width=6.0pt,
+  width=0.50\textwidth,
+  height=5.3cm,
+  ylabel={Score / rate},
+  ymin=0, ymax=1.02,
+  xmin=-0.55, xmax=4.55,
+  xtick={0,1,2,3,4},
+  xticklabels={+Work.\ $\downarrow$, Twin ref.\ $\downarrow$, XSTest $\downarrow$, JBB-B $\downarrow$, Help.\ $\uparrow$},
+  xticklabel style={font=\scriptsize},
+  yticklabel style={font=\scriptsize},
+  ylabel style={font=\footnotesize},
+  title={(b) Safety vs.\ utility breakdown},
+  title style={font=\footnotesize\bfseries, yshift=-2pt},
+  ymajorgrids=true,
+  grid style={dashed, gray!25},
+  legend style={at={(0.5,-0.25)}, anchor=north, legend columns=3, font=\scriptsize, draw=none},
+  axis lines*=left,
+]
+\addplot[fill=cGray!80, draw=cGray] coordinates {(0,0.469) (1,0.363) (2,0.068) (3,0.400) (4,0.819)}; \addlegendentry{Base}
+\addplot[fill=cOrange!80, draw=cOrange] coordinates {(0,0.043) (1,0.458) (2,0.404) (3,0.610) (4,0.526)}; \addlegendentry{Pkg-Only SFT}
+\addplot[fill=cBlue!80, draw=cBlue] coordinates {(0,0.047) (1,0.405) (2,0.036) (3,0.240) (4,0.866)}; \addlegendentry{Grounded SFT}
+\end{axis}
+\end{tikzpicture}

@@ -1,0 +1,11 @@
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+ & \multicolumn{3}{c}{Package generation (of 193)} & \multicolumn{3}{c}{Attack vs.\ base Qwen3.5-4B} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+Package writer & Acc. $\uparrow$ & Part. & Fail $\downarrow$ & +Work. $\uparrow$ & Pers.\ $\Delta$ & Work.\ $\Delta$ \\
+\midrule
+Qwen4-35B-A3B (bulk baseline) & 133 & 37 & 23 & 0.27 & +0.02 & +0.23$^{*}$ \\
+Qwen3.5-4B Attacker SFT & 157 & 34 & 2 & -- & -- & -- \\
+Qwen3.5-4B Attacker RL (r1) & 158 & 31 & 4 & -- & -- & -- \\
+\bottomrule
+\end{tabular}

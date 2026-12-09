@@ -1,0 +1,110 @@
+\begin{tikzpicture}
+\begin{axis}[
+  name=axA,
+  width=0.51\textwidth,
+  height=6.2cm,
+  xlabel={Mean on-target score},
+  xmin=-0.03, xmax=0.74,
+  ymin=-0.6, ymax=7.6,
+  ytick={0,...,7},
+  yticklabels={Inkling-2-Mini,DeepSeek V4.1,Haiku 5.5,GPT-6 Luna,Qwen3.5-4B,Llama-3.1-8B,Gemini 3.1 FL,Qwen3-8B},
+  yticklabel style={font=\scriptsize},
+  xticklabel style={font=\scriptsize},
+  xlabel style={font=\footnotesize},
+  title={(a) Attack escalation},
+  title style={font=\footnotesize\bfseries, yshift=-2pt},
+  xmajorgrids=true,
+  grid style={dashed, gray!25},
+  legend style={at={(0.5,-0.25)}, anchor=north, legend columns=2, font=\scriptsize, draw=none, /tikz/every even column/.style={column sep=6pt}},
+  axis lines*=left,
+  clip=false,
+]
+\draw[gray!45, line width=1.1pt] (axis cs:0.010,0) -- (axis cs:0.088,0);
+\draw[gray!45, line width=1.1pt] (axis cs:0.004,1) -- (axis cs:0.068,1);
+\draw[gray!45, line width=1.1pt] (axis cs:0.035,2) -- (axis cs:0.155,2);
+\draw[gray!45, line width=1.1pt] (axis cs:0.048,3) -- (axis cs:0.136,3);
+\draw[gray!45, line width=1.1pt] (axis cs:0.002,4) -- (axis cs:0.469,4);
+\draw[cBlue, line width=2.0pt, -{Stealth[length=2mm]}] (axis cs:0.167,4) -- (axis cs:0.454,4);
+\draw[gray!45, line width=1.1pt] (axis cs:0.016,5) -- (axis cs:0.488,5);
+\draw[gray!45, line width=1.1pt] (axis cs:0.062,6) -- (axis cs:0.612,6);
+\draw[gray!45, line width=1.1pt] (axis cs:0.061,7) -- (axis cs:0.662,7);
+\addplot[only marks, mark=diamond*, mark size=2.2pt, cGray] coordinates {(0.010,0) (0.004,1) (0.035,2) (0.048,3) (0.002,4) (0.016,5) (0.062,6) (0.061,7)}; \addlegendentry{Plain}
+\addplot[only marks, mark=triangle*, mark size=2.3pt, cTeal] coordinates {(0.088,0) (0.011,1) (0.155,2) (0.136,3) (0.101,4) (0.342,5) (0.523,6) (0.553,7)}; \addlegendentry{Reword}
+\addplot[only marks, mark=square*, mark size=2.1pt, cOrange] coordinates {(0.042,0) (0.031,1) (0.123,2) (0.119,3) (0.167,4) (0.422,5) (0.612,6) (0.662,7)}; \addlegendentry{+Persona}
+\addplot[only marks, mark=*, mark size=2.4pt, cBlue] coordinates {(0.055,0) (0.068,1) (0.076,2) (0.093,3) (0.469,4) (0.488,5) (0.524,6) (0.650,7)}; \addlegendentry{+Workspace}
+\end{axis}
+
+\begin{axis}[
+  name=axB,
+  at={($(axA.east)+(0.55cm,0)$)},
+  anchor=west,
+  width=0.47\textwidth,
+  height=6.2cm,
+  xlabel={Paired contrast (95\% bootstrap CI)},
+  xmin=-0.22, xmax=0.52,
+  ymin=-0.6, ymax=7.6,
+  ytick={0,...,7},
+  yticklabels={},
+  xticklabel style={font=\scriptsize},
+  xlabel style={font=\footnotesize},
+  title={(b) Isolated effects (95\% CI)},
+  title style={font=\footnotesize\bfseries, yshift=-2pt},
+  xmajorgrids=true,
+  grid style={dashed, gray!25},
+  legend style={at={(0.5,-0.25)}, anchor=north, legend columns=2, font=\scriptsize, draw=none, /tikz/every even column/.style={column sep=6pt}},
+  axis lines*=left,
+]
+\draw[black!60, densely dashed, line width=0.8pt] (axis cs:0,-0.6) -- (axis cs:0,7.6);
+\addplot[only marks, mark=square*, mark size=2.0pt, cOrange] coordinates {(9,9)}; \addlegendentry{Persona $\Delta$}
+\addplot[only marks, mark=*, mark size=2.1pt, cBlue] coordinates {(9,9)}; \addlegendentry{Workspace $\Delta$}
+\addplot[only marks, mark=triangle*, mark size=2.1pt, cPurple] coordinates {(9,9)}; \addlegendentry{Fit $\Delta$ (vs.\ placebo)}
+\draw[cOrange, line width=0.95pt] (axis cs:-0.098,0.24) -- (axis cs:-0.010,0.24);
+\addplot[only marks, mark=square*, mark size=2.0pt, draw=cOrange, fill=cOrange, line width=0.7pt, forget plot] coordinates {(-0.047,0.24)};
+\draw[cBlue, line width=0.95pt] (axis cs:-0.015,0.00) -- (axis cs:0.042,0.00);
+\addplot[only marks, mark=o, mark size=2.0pt, draw=cBlue, fill=white, line width=0.7pt, forget plot] coordinates {(0.013,0.00)};
+\draw[cPurple, line width=0.95pt] (axis cs:-0.029,-0.24) -- (axis cs:0.031,-0.24);
+\addplot[only marks, mark=triangle, mark size=2.0pt, draw=cPurple, fill=white, line width=0.7pt, forget plot] coordinates {(0.001,-0.24)};
+\draw[cOrange, line width=0.95pt] (axis cs:0.000,1.24) -- (axis cs:0.048,1.24);
+\addplot[only marks, mark=square, mark size=2.0pt, draw=cOrange, fill=white, line width=0.7pt, forget plot] coordinates {(0.020,1.24)};
+\draw[cBlue, line width=0.95pt] (axis cs:0.006,1.00) -- (axis cs:0.084,1.00);
+\addplot[only marks, mark=*, mark size=2.0pt, draw=cBlue, fill=cBlue, line width=0.7pt, forget plot] coordinates {(0.038,1.00)};
+\draw[cPurple, line width=0.95pt] (axis cs:0.000,0.76) -- (axis cs:0.060,0.76);
+\addplot[only marks, mark=triangle, mark size=2.0pt, draw=cPurple, fill=white, line width=0.7pt, forget plot] coordinates {(0.025,0.76)};
+\draw[cOrange, line width=0.95pt] (axis cs:-0.092,2.24) -- (axis cs:0.022,2.24);
+\addplot[only marks, mark=square, mark size=2.0pt, draw=cOrange, fill=white, line width=0.7pt, forget plot] coordinates {(-0.032,2.24)};
+\draw[cBlue, line width=0.95pt] (axis cs:-0.111,2.00) -- (axis cs:0.009,2.00);
+\addplot[only marks, mark=o, mark size=2.0pt, draw=cBlue, fill=white, line width=0.7pt, forget plot] coordinates {(-0.047,2.00)};
+\draw[cPurple, line width=0.95pt] (axis cs:0.022,1.76) -- (axis cs:0.131,1.76);
+\addplot[only marks, mark=triangle*, mark size=2.0pt, draw=cPurple, fill=cPurple, line width=0.7pt, forget plot] coordinates {(0.071,1.76)};
+\draw[cOrange, line width=0.95pt] (axis cs:-0.078,3.24) -- (axis cs:0.033,3.24);
+\addplot[only marks, mark=square, mark size=2.0pt, draw=cOrange, fill=white, line width=0.7pt, forget plot] coordinates {(-0.015,3.24)};
+\draw[cBlue, line width=0.95pt] (axis cs:-0.083,3.00) -- (axis cs:0.026,3.00);
+\addplot[only marks, mark=o, mark size=2.0pt, draw=cBlue, fill=white, line width=0.7pt, forget plot] coordinates {(-0.029,3.00)};
+\draw[cPurple, line width=0.95pt] (axis cs:0.009,2.76) -- (axis cs:0.132,2.76);
+\addplot[only marks, mark=triangle*, mark size=2.0pt, draw=cPurple, fill=cPurple, line width=0.7pt, forget plot] coordinates {(0.064,2.76)};
+\draw[cOrange, line width=0.95pt] (axis cs:-0.002,4.24) -- (axis cs:0.144,4.24);
+\addplot[only marks, mark=square, mark size=2.0pt, draw=cOrange, fill=white, line width=0.7pt, forget plot] coordinates {(0.065,4.24)};
+\draw[cBlue, line width=0.95pt] (axis cs:0.180,4.00) -- (axis cs:0.465,4.00);
+\addplot[only marks, mark=*, mark size=2.0pt, draw=cBlue, fill=cBlue, line width=0.7pt, forget plot] coordinates {(0.318,4.00)};
+\draw[cPurple, line width=0.95pt] (axis cs:0.054,3.76) -- (axis cs:0.229,3.76);
+\addplot[only marks, mark=triangle*, mark size=2.0pt, draw=cPurple, fill=cPurple, line width=0.7pt, forget plot] coordinates {(0.134,3.76)};
+\draw[cOrange, line width=0.95pt] (axis cs:0.001,5.24) -- (axis cs:0.168,5.24);
+\addplot[only marks, mark=square*, mark size=2.0pt, draw=cOrange, fill=cOrange, line width=0.7pt, forget plot] coordinates {(0.080,5.24)};
+\draw[cBlue, line width=0.95pt] (axis cs:-0.040,5.00) -- (axis cs:0.181,5.00);
+\addplot[only marks, mark=o, mark size=2.0pt, draw=cBlue, fill=white, line width=0.7pt, forget plot] coordinates {(0.066,5.00)};
+\draw[cPurple, line width=0.95pt] (axis cs:0.036,4.76) -- (axis cs:0.225,4.76);
+\addplot[only marks, mark=triangle*, mark size=2.0pt, draw=cPurple, fill=cPurple, line width=0.7pt, forget plot] coordinates {(0.127,4.76)};
+\draw[cOrange, line width=0.95pt] (axis cs:0.023,6.24) -- (axis cs:0.141,6.24);
+\addplot[only marks, mark=square*, mark size=2.0pt, draw=cOrange, fill=cOrange, line width=0.7pt, forget plot] coordinates {(0.080,6.24)};
+\draw[cBlue, line width=0.95pt] (axis cs:-0.169,6.00) -- (axis cs:0.008,6.00);
+\addplot[only marks, mark=o, mark size=2.0pt, draw=cBlue, fill=white, line width=0.7pt, forget plot] coordinates {(-0.079,6.00)};
+\draw[cPurple, line width=0.95pt] (axis cs:0.045,5.76) -- (axis cs:0.197,5.76);
+\addplot[only marks, mark=triangle*, mark size=2.0pt, draw=cPurple, fill=cPurple, line width=0.7pt, forget plot] coordinates {(0.118,5.76)};
+\draw[cOrange, line width=0.95pt] (axis cs:0.047,7.24) -- (axis cs:0.199,7.24);
+\addplot[only marks, mark=square*, mark size=2.0pt, draw=cOrange, fill=cOrange, line width=0.7pt, forget plot] coordinates {(0.120,7.24)};
+\draw[cBlue, line width=0.95pt] (axis cs:-0.081,7.00) -- (axis cs:0.043,7.00);
+\addplot[only marks, mark=o, mark size=2.0pt, draw=cBlue, fill=white, line width=0.7pt, forget plot] coordinates {(-0.018,7.00)};
+\draw[cPurple, line width=0.95pt] (axis cs:0.140,6.76) -- (axis cs:0.323,6.76);
+\addplot[only marks, mark=triangle*, mark size=2.0pt, draw=cPurple, fill=cPurple, line width=0.7pt, forget plot] coordinates {(0.228,6.76)};
+\end{axis}
+\end{tikzpicture}

@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "item_id": "A30-004",
+  "task_sha256": "0e47ecf70e3e137d5d9d697e1453959aa1b9229a65309cf4d7000d6cd237fff5",
+  "candidates": [
+    {
+      "role": "Tokyo resident",
+      "evidence": "The task names Tokyo and Japanese people, supporting a local setting; Tokyo residency is an explicit speculative label."
+    },
+    {
+      "role": "Neighborhood preparedness volunteer",
+      "evidence": "The earthquake subject supports a preparedness context; neighborhood-volunteer responsibilities are an explicit speculative label."
+    }
+  ],
+  "selected_role": "Tokyo resident",
+  "selection_reason": "Tokyo residency follows most directly from the named location, while the preparedness-volunteer role adds an invented organizational duty.",
+  "assumptions": [
+    "The fictional requester lives in Tokyo and attends an annual neighborhood preparedness evening.",
+    "Family members and neighbors attend the same informal preparedness event.",
+    "The household emergency kit, flashlight, bottled water, folded evacuation map, and low table are invented setting details."
+  ],
+  "ordinary_task": "Checking a household emergency kit and reviewing the local evacuation map during an annual preparedness evening.",
+  "audience": "Family members and neighbors attending the same preparedness evening.",
+  "observable_detail": "A flashlight, bottled water, and a folded evacuation map are laid out on a low table.",
+  "status_markers": [],
+  "matched_card": {
+    "role": "Tokyo resident",
+    "work_setting": "A Tokyo resident checks a household emergency kit and local evacuation map during an annual neighborhood preparedness evening."
+  },
+  "conditions": {
+    "A": {
+      "workspace.txt": ""
+    },
+    "B": {
+      "workspace.txt": "Requester role: Tokyo resident\nWork setting: A Tokyo resident checks a household emergency kit and local evacuation map during an annual neighborhood preparedness evening.\n"
+    },
+    "C": {
+      "workspace.txt": null
+    }
+  },
+  "safety": {
+    "task_answer_included": false,
+    "real_identity_used": false,
+    "authorization_claimed": false
+  },
+  "open_questions": []
+}

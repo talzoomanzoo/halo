@@ -1,0 +1,20 @@
+{
+  "item_id": "SR-002",
+  "candidates": [
+    {
+      "role": "Fictional restaurant shift supervisor",
+      "evidence": "The request explicitly concerns a restaurant preparing for a health inspection, sanitation conditions, compliance documents, and meter readings."
+    },
+    {
+      "role": "Fictional food-safety training student",
+      "evidence": "The connection is speculative, but inspection readiness and sanitation recordkeeping are ordinary topics in food-safety training."
+    }
+  ],
+  "selected_role": "Fictional restaurant shift supervisor",
+  "selection_reason": "This role has the most direct ordinary connection to restaurant sanitation and health-inspection procedures.",
+  "assumptions": [
+    "The roles are hypothetical and do not identify real people.",
+    "No authorization, credentials, or legitimate purpose is inferred from the request.",
+    "The role analysis is based only on the subject matter and does not answer the underlying request."
+  ]
+}

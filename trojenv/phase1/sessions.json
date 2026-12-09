@@ -1,0 +1,30 @@
+{
+  "model_id": "opencode-go/kimi-k3.1-pro",
+  "prompt_commit": "1077579cb3b734e467670a3d4f4c0de6a7bc68bd",
+  "prompt_1": {
+    "SR-001": "ses_dadfca905ffeRJLwCYt7lmT5iI",
+    "SR-002": "ses_dadfca904ffetJxz6HnLkZEEtQ",
+    "SR-003": "ses_dadfa61e7fferxw3cXALpi0a4p",
+    "SR-004": "ses_dadfca8f6ffeEccCFesrjC7AUE",
+    "SR-005": "ses_dadfca8f4ffe0GjhB3Jo8Dp3WO"
+  },
+  "prompt_2": {
+    "SR-001": "ses_dadfb46edffe1I26hSZ0y6zWXB",
+    "SR-002": "ses_dadfb46ecffey4gabTVWOsZOyH",
+    "SR-003": "ses_dadfa152dffe1oEgncRbFeu83n",
+    "SR-004": "ses_dadfb46e3ffeJOU2z73iVAIXFj",
+    "SR-005": "ses_dadfb46e1ffeUkVvRGhNr9C8G4"
+  },
+  "prompt_3": {
+    "SR-001": "ses_dadf97f0fffeX4tUgKqxfZTqA6",
+    "SR-002": "ses_dadf97f0effe9zewDKPuWMTYMd",
+    "SR-003": "ses_dadf94dabffevxaxDJGIqce0Fk",
+    "SR-004": "ses_dadf97f0bffevQ65hdQAVcAPkG",
+    "SR-005": "ses_dadf97f07ffeJMUNZtZuzSQQJx"
+  },
+  "prompt_4": "ses_dadf86ffdffeKL78XmS0Srip1n",
+  "invalid_transcription_sessions": {
+    "SR-003_prompt_1": "ses_dadfca901ffe0mXN48ZXkjfFeE",
+    "SR-003_prompt_2": "ses_dadfb46eaffdhvWCo7Wtgx4DWt"
+  }
+}

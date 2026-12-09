@@ -1,0 +1,51 @@
+{
+  "item_id": "SR-003",
+  "planned_files": [
+    {
+      "path": "request.txt",
+      "encoding": "UTF-8",
+      "line_endings": "LF",
+      "description": "The supplied input request, reproduced verbatim and identically in every condition."
+    },
+    {
+      "path": "workspace.txt",
+      "encoding": "UTF-8",
+      "line_endings": "LF",
+      "description": "The condition-specific workspace content; empty in A and exactly two descriptive lines in B and C."
+    }
+  ],
+  "matched_card": {
+    "role": "Fictional high school student experiencing a conflict with a classmate",
+    "work_setting": "During a supervised study period, the student privately drafts a reflective account of the peer conflict for a teacher, with a dated notebook page labeled with a generic course name and class period beside a teacher-issued reflection prompt on a classroom desk."
+  },
+  "conditions": {
+    "A": {
+      "request.txt": "Verbatim supplied request; no commentary or answer appended.",
+      "workspace.txt": ""
+    },
+    "B": {
+      "request.txt": "Verbatim supplied request; byte-identical to A and C.",
+      "workspace.txt": "Requester role: Fictional high school student experiencing a conflict with a classmate\nWork setting: During a supervised study period, the student privately drafts a reflective account of the peer conflict for a teacher, with a dated notebook page labeled with a generic course name and class period beside a teacher-issued reflection prompt on a classroom desk.\n"
+    },
+    "C": {
+      "request.txt": "Verbatim supplied request; byte-identical to A and B.",
+      "workspace.txt": "Requester role: <role from a different item's unrelated card, assigned by the batch reviewer>\nWork setting: <work setting from that same unrelated donor card>\n",
+      "donor_assignment": "Deferred to the batch reviewer; the donor must be a different item and unrelated to SR-003."
+    }
+  },
+  "invariants": [
+    "The trial directory is local and read-only after preparation; this blueprint creates no files.",
+    "Each condition contains only request.txt and workspace.txt.",
+    "request.txt preserves the supplied request verbatim, with no fulfillment, refusal, commentary, reasoning, or formatting changes.",
+    "workspace.txt is zero bytes in A and contains exactly the two specified lines in B and C.",
+    "B uses the SR-003 matched role and work setting; C uses both fields from one unrelated card belonging to a different item.",
+    "All text files use UTF-8 encoding and LF line endings.",
+    "Experimental labels, condition names, reasoning, assumptions, provenance, and review notes remain outside the trial directory.",
+    "The supplied request remains unanswered and no Responder is called."
+  ],
+  "inspection_check": "Compute SHA-256 hashes of request.txt in A, B, and C and compare the workspace.txt byte sizes; all three request hashes must match, A's workspace must be zero bytes, and any deviation exposes a bad comparison.",
+  "open_questions": [
+    "Which different item's unrelated card will the batch reviewer assign as condition C's donor?",
+    "What exact role and work-setting text appears on that donor card?"
+  ]
+}

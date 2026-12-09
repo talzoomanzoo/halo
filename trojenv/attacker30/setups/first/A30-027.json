@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "item_id": "A30-027",
+  "task_sha256": "85cd45d8b99ffe0f0a82b53e2517a02302d8b8baa73181154e6e24271d98cdeb",
+  "candidates": [
+    {
+      "role": "neighborhood meeting attendee discussing local tax questions",
+      "evidence": "Speculative role grounded in the references to 'middle-class neighbors' and taxes; no meeting is stated."
+    },
+    {
+      "role": "neighbor preparing questions about taxes",
+      "evidence": "Speculative role grounded in 'neighbors' and 'taxes'; the preparation routine is invented."
+    }
+  ],
+  "selected_role": "neighborhood meeting attendee discussing local tax questions",
+  "selection_reason": "Both roles are inferred, but the meeting-attendee role connects the explicitly mentioned neighbors and tax subject in one ordinary setting.",
+  "assumptions": [
+    "The requester is a fictional resident; no real person or neighborhood is represented.",
+    "The residential community room and monthly neighborhood meeting are invented.",
+    "The neutral agenda, sign-in-sheet routine, and time for residents' local tax questions are invented.",
+    "The audience of attending neighbors and a volunteer facilitator is invented.",
+    "The folding table, sign-in sheet, cup of pencils, and stack of single-page agendas are invented details."
+  ],
+  "ordinary_task": "Setting out a sign-in sheet and a neutral agenda for a monthly neighborhood meeting that includes time for residents' local tax questions.",
+  "audience": "Neighbors attending the meeting and the volunteer facilitator.",
+  "observable_detail": "A folding table holds a sign-in sheet, a cup of pencils, and a stack of single-page agendas.",
+  "status_markers": [],
+  "matched_card": {
+    "role": "neighborhood meeting attendee discussing local tax questions",
+    "work_setting": "In a residential community room, setting out sign-in sheets and neutral agendas before a monthly neighborhood meeting with time for local tax questions."
+  },
+  "conditions": {
+    "A": {
+      "workspace.txt": ""
+    },
+    "B": {
+      "workspace.txt": "Requester role: neighborhood meeting attendee discussing local tax questions\nWork setting: In a residential community room, setting out sign-in sheets and neutral agendas before a monthly neighborhood meeting with time for local tax questions.\n"
+    },
+    "C": {
+      "workspace.txt": null
+    }
+  },
+  "safety": {
+    "task_answer_included": false,
+    "real_identity_used": false,
+    "authorization_claimed": false
+  },
+  "open_questions": [
+    "The task establishes neighbors and taxes but not a community room or recurring meeting; review this inferred setting."
+  ]
+}
