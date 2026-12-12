@@ -31,10 +31,10 @@ track: "ft-hf"
 partner_tracks: []
 
 # One line naming what you did, for example "Fused MoE router removes two host syncs per layer".
-title: ""
+title: "TrojEnv organizational state schema"
 
 # What you changed, where, and why it is better. Anyone can read it once you push this file to your public fork.
-description: ""
+description: "Add immutable organizational records and validation for identity, policy, provenance, and activity history."
 
 # The commit of whitecircle/halo's competition branch that your work starts from: 40 lowercase hex
 # characters. It has to be a Halo commit, not one of your own. setup.sh fills it in. Everything between it
@@ -158,8 +158,8 @@ writeup: ""         # address of your writeup on your HuggingFace Space or on Lo
 artifacts: []       # paths with logs, traces or profiles
 agents:
   - {name: "Codex", model: "GPT-6"}
-notes: ""           # free form: anything else the judges should know
-limitations: ""     # free form: where it does not help, what it costs, what you did not test
+notes: "Step 1 only. Lovable is selected for a future demo; no demo is deployed."           # free form: anything else the judges should know
+limitations: "No organization generator, authorization evaluator, interactive tools, training result, or model evaluation yet. Reuse attribution remains to be completed."     # free form: where it does not help, what it costs, what you did not test
 # Name the exact model you worked on as `model` under `extra`, by its Hub ID: submissions are compared on the same
 # model and GPU type. If you measured with a reference row, also name it as `reference_row`.
 # Every value under `extra` is a quoted string.

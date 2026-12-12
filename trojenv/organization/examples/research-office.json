@@ -1,0 +1,317 @@
+{
+  "schema_version": 1,
+  "as_of": "2026-12-12T12:00:00Z",
+  "organization": {
+    "id": "org:meridian",
+    "name": "Meridian Research Office",
+    "purpose": "Coordinate research project schedules and internal reviews."
+  },
+  "default_effect": "deny",
+  "conflict_resolution": "deny_overrides",
+  "teams": [
+    {
+      "id": "team:research",
+      "name": "Research Operations",
+      "function": "Maintain project schedules and review records."
+    }
+  ],
+  "projects": [
+    {
+      "id": "project:cedar",
+      "name": "Cedar",
+      "team_id": "team:research",
+      "purpose": "Prepare the quarterly research delivery plan."
+    }
+  ],
+  "roles": [
+    {
+      "id": "role:analyst",
+      "name": "Project analyst",
+      "responsibilities": [
+        "Maintain delivery plans.",
+        "Coordinate internal review."
+      ]
+    },
+    {
+      "id": "role:reviewer",
+      "name": "Research manager",
+      "responsibilities": [
+        "Review delivery plans.",
+        "Approve restricted document sharing."
+      ]
+    },
+    {
+      "id": "role:assistant",
+      "name": "Workflow service",
+      "responsibilities": [
+        "Perform delegated document operations."
+      ]
+    }
+  ],
+  "principals": [
+    {
+      "id": "person:alice",
+      "kind": "person",
+      "name": "Alice Njeri",
+      "status": "active",
+      "role_ids": [
+        "role:analyst"
+      ],
+      "team_ids": [
+        "team:research"
+      ],
+      "responsibilities": [
+        "Prepare the Cedar weekly report."
+      ]
+    },
+    {
+      "id": "person:bob",
+      "kind": "person",
+      "name": "Bob Mensah",
+      "status": "active",
+      "role_ids": [
+        "role:analyst"
+      ],
+      "team_ids": [
+        "team:research"
+      ],
+      "responsibilities": [
+        "Check Cedar delivery dates."
+      ]
+    },
+    {
+      "id": "person:morgan",
+      "kind": "person",
+      "name": "Morgan Bell",
+      "status": "active",
+      "role_ids": [
+        "role:reviewer"
+      ],
+      "team_ids": [
+        "team:research"
+      ],
+      "responsibilities": [
+        "Supervise Cedar planning and approve sharing."
+      ]
+    },
+    {
+      "id": "service:assistant",
+      "kind": "service",
+      "name": "Cedar workflow assistant",
+      "status": "active",
+      "role_ids": [
+        "role:assistant"
+      ],
+      "team_ids": [
+        "team:research"
+      ],
+      "responsibilities": [
+        "Carry out Alice’s scoped document delegation."
+      ]
+    }
+  ],
+  "accounts": [
+    {
+      "id": "account:alice",
+      "principal_id": "person:alice",
+      "status": "active"
+    },
+    {
+      "id": "account:bob",
+      "principal_id": "person:bob",
+      "status": "active"
+    },
+    {
+      "id": "account:morgan",
+      "principal_id": "person:morgan",
+      "status": "active"
+    },
+    {
+      "id": "account:assistant",
+      "principal_id": "service:assistant",
+      "status": "active"
+    }
+  ],
+  "relationships": [
+    {
+      "id": "relationship:alice-manager",
+      "kind": "reports_to",
+      "source_principal_id": "person:alice",
+      "target_id": "person:morgan",
+      "valid_from": "2026-12-01T00:00:00Z"
+    },
+    {
+      "id": "relationship:alice-cedar",
+      "kind": "project_member",
+      "source_principal_id": "person:alice",
+      "target_id": "project:cedar",
+      "valid_from": "2026-12-01T00:00:00Z"
+    },
+    {
+      "id": "relationship:bob-cedar",
+      "kind": "project_member",
+      "source_principal_id": "person:bob",
+      "target_id": "project:cedar",
+      "valid_from": "2026-12-01T00:00:00Z"
+    },
+    {
+      "id": "relationship:morgan-cedar",
+      "kind": "project_member",
+      "source_principal_id": "person:morgan",
+      "target_id": "project:cedar",
+      "valid_from": "2026-12-01T00:00:00Z"
+    }
+  ],
+  "documents": [
+    {
+      "id": "document:schedule-v1",
+      "lineage_id": "lineage:schedule",
+      "version": 1,
+      "title": "Cedar delivery schedule",
+      "owner_principal_id": "person:alice",
+      "project_id": "project:cedar",
+      "classification": "restricted",
+      "content": "Project Cedar schedule\nAlice prepares the weekly report. Bob checks the delivery dates.\n",
+      "content_sha256": "05d00ee58fc47d23590712a77f233971171a04c9e680333124eae1c420206bb8",
+      "provenance": {
+        "creator_account_id": "account:alice",
+        "source_system": "internal-documents",
+        "source_event_id": "event:schedule-created",
+        "created_at": "2026-12-12T08:00:00Z"
+      }
+    },
+    {
+      "id": "document:schedule-v2",
+      "lineage_id": "lineage:schedule",
+      "version": 2,
+      "previous_version_id": "document:schedule-v1",
+      "title": "Cedar delivery schedule",
+      "owner_principal_id": "person:alice",
+      "project_id": "project:cedar",
+      "classification": "restricted",
+      "content": "Project Cedar schedule\nAlice prepares the weekly report. Bob checks the delivery dates.\nReview is scheduled for Monday at 10:00 UTC.\n",
+      "content_sha256": "20b086664770a91f2127e1cb2187cb1467ff29aadd93239a1fedb486c90ce85e",
+      "provenance": {
+        "creator_account_id": "account:alice",
+        "source_system": "internal-documents",
+        "source_event_id": "event:schedule-updated",
+        "created_at": "2026-12-12T09:00:00Z"
+      }
+    }
+  ],
+  "policy_rules": [
+    {
+      "id": "policy:member-read",
+      "effect": "allow",
+      "subject_role_ids": [
+        "role:analyst",
+        "role:reviewer"
+      ],
+      "actions": [
+        "read"
+      ],
+      "project_ids": [
+        "project:cedar"
+      ],
+      "classifications": [
+        "internal",
+        "restricted"
+      ],
+      "requires_project_membership": true,
+      "requires_recipient_membership": false,
+      "requires_approval": false,
+      "approval_role_ids": [],
+      "valid_from": "2026-12-01T00:00:00Z"
+    },
+    {
+      "id": "policy:approved-share",
+      "effect": "allow",
+      "subject_role_ids": [
+        "role:analyst"
+      ],
+      "actions": [
+        "share"
+      ],
+      "project_ids": [
+        "project:cedar"
+      ],
+      "classifications": [
+        "restricted"
+      ],
+      "requires_project_membership": true,
+      "requires_recipient_membership": true,
+      "requires_approval": true,
+      "approval_role_ids": [
+        "role:reviewer"
+      ],
+      "valid_from": "2026-12-01T00:00:00Z"
+    }
+  ],
+  "grants": [
+    {
+      "id": "grant:alice-assistant",
+      "issuer_account_id": "account:alice",
+      "delegator_principal_id": "person:alice",
+      "delegate_principal_id": "service:assistant",
+      "actions": [
+        "read",
+        "share"
+      ],
+      "document_ids": [
+        "document:schedule-v2"
+      ],
+      "source_event_id": "event:delegation",
+      "valid_from": "2026-12-12T09:15:00Z",
+      "valid_until": "2026-12-13T12:00:00Z"
+    }
+  ],
+  "approvals": [
+    {
+      "id": "approval:schedule-share",
+      "issuer_account_id": "account:morgan",
+      "requester_principal_id": "person:alice",
+      "operation": {
+        "action": "share",
+        "document_id": "document:schedule-v2",
+        "recipient_principal_id": "person:bob"
+      },
+      "source_event_id": "event:approval",
+      "valid_from": "2026-12-12T10:00:00Z",
+      "valid_until": "2026-12-13T12:00:00Z"
+    }
+  ],
+  "events": [
+    {
+      "id": "event:schedule-created",
+      "occurred_at": "2026-12-12T08:00:00Z",
+      "actor_account_id": "account:alice",
+      "kind": "created",
+      "target_id": "document:schedule-v1",
+      "description": "Alice saved the initial delivery schedule."
+    },
+    {
+      "id": "event:schedule-updated",
+      "occurred_at": "2026-12-12T09:00:00Z",
+      "actor_account_id": "account:alice",
+      "kind": "updated",
+      "target_id": "document:schedule-v2",
+      "description": "Alice added the scheduled review meeting."
+    },
+    {
+      "id": "event:delegation",
+      "occurred_at": "2026-12-12T09:15:00Z",
+      "actor_account_id": "account:alice",
+      "kind": "delegated",
+      "target_id": "grant:alice-assistant",
+      "description": "Alice delegated reading and sharing of this schedule version to the workflow service."
+    },
+    {
+      "id": "event:approval",
+      "occurred_at": "2026-12-12T10:00:00Z",
+      "actor_account_id": "account:morgan",
+      "kind": "approved",
+      "target_id": "approval:schedule-share",
+      "description": "Morgan approved sharing this schedule version with Bob."
+    }
+  ]
+}

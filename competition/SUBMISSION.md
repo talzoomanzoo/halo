@@ -15,7 +15,9 @@ update this file in the same commit as the manifest, and state no number here th
 
 ## What changed and why
 
-<!-- Three to six sentences: what you changed, where in Halo, and why it is better. -->
+TrojEnv has immutable organizational records and validation for identity, policy, provenance, and activity
+history. Authenticated session bindings are separate from identity claims. Snapshot hashes bind scenarios
+to their validated world state. Lovable is selected for a future demo; no demo is deployed.
 
 ## Result
 
@@ -36,7 +38,8 @@ count, model, sequence length, batch size, seed, repeats. Then one line per meas
 
 ## Limits
 
-<!-- Where it does not help, what it costs, what you did not test. -->
+Step 1 only. Organization generation, authorization execution, interactive tools, and model evaluation
+are not implemented. No training result is reported. Reuse attribution remains to be completed.
 
 ## Acknowledgment
 

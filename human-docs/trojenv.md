@@ -27,6 +27,12 @@ Keep training in the Halo image and serving in its separate vLLM environment. Se
 [Installation](installation.md) for the runtime and [Checkpoints](checkpoints.md) for
 exporting and serving trained models.
 
+## Organization snapshots
+
+You can validate structured organization records separately from the persona pipeline.
+See [Organization snapshots](trojenv-organization.md) for the schema, identity boundaries,
+and validation command.
+
 ## Training launchers
 
 From the Halo repository root, you can launch SFT in the configured Halo image:
