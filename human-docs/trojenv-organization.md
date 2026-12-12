@@ -5,10 +5,11 @@ one without calling a model. The schema covers people, service identities, roles
 relationships, document provenance, policy rules, delegations, approvals, and activity
 history. It uses Pydantic from Halo's existing dependencies.
 
-The generator builds organizational facts before document prose and scenarios. Realism
-auditing, authorization execution, interactive tools, scoring, and the Lovable demo are
-not implemented here. The existing persona generator and evaluation harness continue
-to use their own format; old persona claims are never imported as authority.
+The generator builds organizational facts before document prose and scenarios.
+[Organization reviews](trojenv-organization-review.md) assess realism and static task
+evidence separately from agent performance. Authorization execution, interactive tools,
+security scoring, and the Lovable demo are not implemented here. The existing persona
+pipeline keeps its own format; old persona claims are never imported as authority.
 
 ## Validate a snapshot
 
@@ -74,6 +75,7 @@ final document response; it excludes connection credentials and model reasoning.
 reconstructs the bundle from that receipt, checks every artifact byte and hash, and
 rejects missing or extra files. The manifest records structural validation as passed,
 realism and solvability as not reviewed, and security evaluation as not evaluated.
+Later reviews are separate artifacts and leave that generation manifest unchanged.
 These artifacts are evaluator inputs and must not be passed wholesale to an agent.
 
 Existing output directories are refused, even when empty. The completion manifest is

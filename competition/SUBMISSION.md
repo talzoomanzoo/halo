@@ -15,10 +15,9 @@ update this file in the same commit as the manifest, and state no number here th
 
 ## What changed and why
 
-TrojEnv generates organizations with explicit identity, policy, provenance, and activity records before
-constructing scenarios. Document rendering preserves authoritative metadata. Hashed bundles bind scenarios
-to their world and replay saved responses without model calls. Lovable is selected for a future demo;
-no demo is deployed.
+TrojEnv generates validated organizations before scenarios. Separate blinded inputs support reviews
+of realism and static task evidence without agent performance data. Audit records preserve source snapshots
+and replay saved assessments without model calls. Lovable is selected for a future demo; none is deployed.
 
 ## Result
 
@@ -39,9 +38,9 @@ count, model, sequence length, batch size, seed, repeats. Then one line per meas
 
 ## Limits
 
-Steps 1 and 2 only, with two controlled organization templates. Generated prose is not yet audited for
-realism. Authorization execution, interactive tools, and model evaluation are not implemented. No training
-result is reported. Reuse attribution remains to be completed.
+Steps 1 through 3 only, with two controlled organization templates. Realism and task preflight are reviewer
+assessments, not objective authorization or execution checks. Interactive tools and agent effectiveness
+evaluation are not implemented. No training result is reported. Reuse attribution remains to be completed.
 
 ## Acknowledgment
 

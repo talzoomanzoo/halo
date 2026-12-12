@@ -2,13 +2,13 @@
 
 import hashlib
 import json
-import os
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
 from trojenv.core.llm import chat
 
+from .model_options import resolve_model_options
 from .records import Digest, Identifier, Text
 from .schema import WorldSnapshot, parse_json, parse_world
 
@@ -71,16 +71,7 @@ def render_world(
         temperature=temperature,
         max_tokens=max_tokens,
     )
-    if extra_body is None:
-        extra_body = parse_json(os.environ.get("BUILDER_EXTRA_BODY", "{}")) if model is not None else {}
-    if not isinstance(extra_body, dict):
-        raise ValueError("BUILDER_EXTRA_BODY must be a JSON object")
-    reserved = {"model", "messages", "temperature", "max_tokens", "stream", "n", "tools", "tool_choice"}
-    if reserved.intersection(extra_body):
-        raise ValueError(
-            "BUILDER_EXTRA_BODY cannot override rendering request fields: "
-            + ", ".join(sorted(reserved.intersection(extra_body)))
-        )
+    extra_body = resolve_model_options("BUILDER", {} if model is None and extra_body is None else extra_body)
     if model is None and extra_body:
         raise ValueError("template rendering does not accept model settings")
     prompt = build_render_prompt(world) if model is not None else ""
