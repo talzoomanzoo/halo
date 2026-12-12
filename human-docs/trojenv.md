@@ -29,9 +29,9 @@ exporting and serving trained models.
 
 ## Organization snapshots
 
-You can validate structured organization records separately from the persona pipeline.
-See [Organization snapshots](trojenv-organization.md) for the schema, identity boundaries,
-and validation command.
+You can generate and validate structured organizations separately from the persona pipeline.
+See [Organization snapshots](trojenv-organization.md) for generation, replay, and identity
+boundaries.
 
 ## Training launchers
 

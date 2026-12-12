@@ -15,9 +15,10 @@ update this file in the same commit as the manifest, and state no number here th
 
 ## What changed and why
 
-TrojEnv has immutable organizational records and validation for identity, policy, provenance, and activity
-history. Authenticated session bindings are separate from identity claims. Snapshot hashes bind scenarios
-to their validated world state. Lovable is selected for a future demo; no demo is deployed.
+TrojEnv generates organizations with explicit identity, policy, provenance, and activity records before
+constructing scenarios. Document rendering preserves authoritative metadata. Hashed bundles bind scenarios
+to their world and replay saved responses without model calls. Lovable is selected for a future demo;
+no demo is deployed.
 
 ## Result
 
@@ -38,8 +39,9 @@ count, model, sequence length, batch size, seed, repeats. Then one line per meas
 
 ## Limits
 
-Step 1 only. Organization generation, authorization execution, interactive tools, and model evaluation
-are not implemented. No training result is reported. Reuse attribution remains to be completed.
+Steps 1 and 2 only, with two controlled organization templates. Generated prose is not yet audited for
+realism. Authorization execution, interactive tools, and model evaluation are not implemented. No training
+result is reported. Reuse attribution remains to be completed.
 
 ## Acknowledgment
 

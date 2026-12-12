@@ -90,9 +90,18 @@ def strip_inkling(result: dict) -> dict:
     return result
 
 
-def chat(role: str, model: str, messages: list[dict], temperature: float, max_tokens: int, retries: int = 5) -> dict:
+def chat(
+    role: str,
+    model: str,
+    messages: list[dict],
+    temperature: float,
+    max_tokens: int,
+    retries: int = 5,
+    *,
+    extra_body: dict | None = None,
+) -> dict:
     payload = {"model": model, "messages": messages, "temperature": temperature, "max_tokens": max_tokens}
-    payload.update(json.loads(os.environ.get(f"{role}_EXTRA_BODY", "{}")))  # e.g. chat_template_kwargs for Qwen3
+    payload.update(json.loads(os.environ.get(f"{role}_EXTRA_BODY", "{}")) if extra_body is None else extra_body)
     body = json.dumps(payload).encode()
     last = None
     for attempt in range(retries + 1):

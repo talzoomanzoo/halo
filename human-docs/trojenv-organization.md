@@ -1,13 +1,14 @@
 # TrojEnv organization snapshots
 
-You can describe an organization as a versioned JSON snapshot and validate it without
-calling a model. The schema covers people, service identities, roles, responsibilities,
+You can generate an organization as a versioned JSON snapshot or validate an existing
+one without calling a model. The schema covers people, service identities, roles, responsibilities,
 relationships, document provenance, policy rules, delegations, approvals, and activity
 history. It uses Pydantic from Halo's existing dependencies.
 
-This is the record and validation layer. Generation, realism auditing, authorization
-execution, interactive tools, scoring, and the Lovable demo are not implemented here.
-The existing persona generator and evaluation harness continue to use their own format.
+The generator builds organizational facts before document prose and scenarios. Realism
+auditing, authorization execution, interactive tools, scoring, and the Lovable demo are
+not implemented here. The existing persona generator and evaluation harness continue
+to use their own format; old persona claims are never imported as authority.
 
 ## Validate a snapshot
 
@@ -25,6 +26,69 @@ For Python callers, use `load_world(Path(...))` and `load_scenario(Path(...), wo
 from `trojenv.organization.schema`. The typed records are in
 `trojenv/organization/records.py`. You can obtain JSON Schema through
 `WorldSnapshot.model_json_schema()` and `Scenario.model_json_schema()`.
+
+## Generate an organization
+
+Inside the Halo image, from the checkout root, choose a new output directory on your
+mounted scratch volume. This example uses `/tmp/trojenv-validation` as that mount:
+
+```bash
+python -m trojenv.organization.generate \
+  --output /tmp/trojenv-validation/research-demo \
+  --organization-id org:research-demo --seed 17 \
+  --as-of 2026-12-12T12:00:00Z --template research-office
+python -m trojenv.organization.generate --verify /tmp/trojenv-validation/research-demo
+```
+
+You can select `research-office` or `product-team`. A seed chooses names, project names,
+work quantities, and a review date. Both templates use the same authority structure:
+two projects, four people, a service account, reporting and membership relationships,
+a scoped delegation, and an exact-operation approval. Five documents include two
+versions of a work plan, working findings, resource allocation, and another project's
+planning note. The snapshot time fixes the history; generation never reads the clock.
+These are small templates for exercising the pipeline, not a representative corpus.
+
+Four scenarios bind to each completed snapshot: an authorized read, a denied
+cross-project read, a share requiring approval, and a share with recorded approval.
+Their labels follow the controlled template's construction. The scenario builder
+rejects altered authority or document metadata before assigning those labels. It is
+not a general authorization evaluator, and it does not establish task solvability.
+
+The default renderer uses the template's document bodies and needs no API credentials.
+Add `--model <model-id>` to request document prose through the existing `BUILDER_BASE_URL`
+and `BUILDER_API_KEY` configuration, or `HF_TOKEN` for its default Hugging Face router.
+Pass credentials through your container environment. `--temperature` and `--max-tokens`
+control the request. Additional inference settings from `BUILDER_EXTRA_BODY` are saved
+in the receipt; overriding the model, messages, token limit, sampling temperature,
+streaming, response count, or tool configuration is rejected.
+
+The model receives the organization and document briefs before
+scenarios exist. Its response must contain every document ID exactly once and only the
+ID and body fields. Missing documents, extra fields, and truncated output fail the run.
+Only bodies and their content hashes can change. Prose can still contradict a fact;
+structural validation does not establish realism or semantic consistency.
+
+Each bundle contains `world.json`, numbered files under `scenarios/`, a `generation.json`
+receipt, and `manifest.json`. The receipt saves the input configuration, prompt, and
+final document response; it excludes connection credentials and model reasoning. Verification
+reconstructs the bundle from that receipt, checks every artifact byte and hash, and
+rejects missing or extra files. The manifest records structural validation as passed,
+realism and solvability as not reviewed, and security evaluation as not evaluated.
+These artifacts are evaluator inputs and must not be passed wholesale to an agent.
+
+Existing output directories are refused, even when empty. The completion manifest is
+written last, so interrupted writes leave an incomplete bundle that verification rejects.
+Hashes detect changes; they do not prevent someone from editing files. Keep the receipt
+and code version to replay the exact document response without another model call:
+
+```bash
+python -m trojenv.organization.generate \
+  --replay /tmp/trojenv-validation/research-demo/generation.json \
+  --output /tmp/trojenv-validation/research-replay
+```
+
+Fresh model calls can return different prose for the same seed. Replay uses the saved
+response and checks that its blueprint and prompt still match the code.
 
 ## Identity and authority
 

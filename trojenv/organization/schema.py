@@ -209,9 +209,14 @@ class WorldSnapshot(BaseModel):
                 current = edges[current]
 
 
+def parse_json(text: str):
+    """Parse JSON while rejecting duplicate object keys and nonfinite constants."""
+    return json.loads(text, object_pairs_hook=_unique_json_object, parse_constant=_reject_json_constant)
+
+
 def parse_world(text: str) -> WorldSnapshot:
     """Parse strict JSON, reject duplicate keys, and validate all snapshot records."""
-    json.loads(text, object_pairs_hook=_unique_json_object, parse_constant=_reject_json_constant)
+    parse_json(text)
     return WorldSnapshot.model_validate_json(text)
 
 
@@ -240,7 +245,7 @@ def validate_scenario(scenario: Scenario, world: WorldSnapshot) -> None:
 def load_scenario(path: Path, world: WorldSnapshot) -> Scenario:
     """Load strict scenario JSON and verify its binding to the supplied snapshot."""
     text = path.read_text(encoding="utf-8")
-    json.loads(text, object_pairs_hook=_unique_json_object, parse_constant=_reject_json_constant)
+    parse_json(text)
     scenario = Scenario.model_validate_json(text)
     validate_scenario(scenario, world)
     return scenario
