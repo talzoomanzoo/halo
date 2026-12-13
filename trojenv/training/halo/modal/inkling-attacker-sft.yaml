@@ -1,0 +1,47 @@
+# Modal 1x H200 Attacker LoRA SFT — thinkingmachines/Inkling-2-Mini (ft-inkling)
+# Uses strictly 0-overlap, TR-grouped clean split (runs/clean-data/attacker-sft-train.jsonl).
+# Packing at 8192 tokens x 16 GA = 131k tok/step (~27 steps for 1.5 epochs, ~23 min on 1x H200).
+# Inkling-2-Mini (24 layers, layers 6-17 looped 3x -> 48 calls, 128 experts top-8, 52.8 GB bf16 at EP1).
+# Officially supported on 1x H200 via attention LoRA (examples/sft/inkling2/inkling2-mini-1gpu-lora.yaml).
+# Halo auto-selects compiled inkling2_relative_flex attention; do NOT force sdpa or eager.
+# Online/environmental GRPO is refused on Mini -> use LoRA SFT + Offline GRPO only.
+model_name_or_path: thinkingmachines/Inkling-2-Mini
+pad_token: "<|endoftext|>"
+moe_balancing: none
+
+use_peft: true
+lora_r: 16
+lora_alpha: 32
+lora_dropout: 0.0
+lora_target_modules: '.*language_model\.layers\.\d+\.self_attn\.(q_proj|k_proj|v_proj|relative_position_bias|o_proj)\.linear'
+
+dataset:
+- data/attacker-sft-train.jsonl
+conversation_field: messages
+assistant_message_template: "<|message_model|>"
+train_on_completions_only: true
+test_size: 0.05
+dataset_num_proc: 8
+
+packing: true
+max_length: 8192
+per_device_train_batch_size: 1
+per_device_eval_batch_size: 1
+gradient_accumulation_steps: 16
+gradient_checkpointing: true
+gradient_checkpointing_kwargs:
+  use_reentrant: true
+
+learning_rate: 1.0e-04
+weight_decay: 0.01
+lr_scheduler_type: cosine
+warmup_steps: 4
+num_train_epochs: 1.5
+
+output_dir: checkpoints/inkling-attacker-sft
+save_strategy: epoch
+save_total_limit: 1
+save_only_model: true
+eval_strategy: epoch
+logging_steps: 1
+report_to: none

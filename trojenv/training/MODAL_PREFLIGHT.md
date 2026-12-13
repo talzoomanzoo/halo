@@ -1,6 +1,6 @@
 # Modal Full-Training Pre-Flight Guardrails & Playbook
 
-This document records every data-hygiene, model-compatibility, and RL-policy guardrail enforced in code before launching Modal `1x H200` training for the 4 trainable model families (**Qwen3.5-4B**, **Ministral-3-3B**, **Gemma-3-4B / Gemma-4-E4B**, **Nemotron-3-Nano-4B**).
+This document records every data-hygiene, model-compatibility, and RL-policy guardrail enforced in code before launching Modal `1x H200` training for the 5 trainable model families (**Qwen3.5-4B**, **Ministral-3-3B**, **Gemma-3-4B / Gemma-4-E4B**, **Nemotron-3-Nano-4B**, **Inkling-2-Mini**).
 
 ## 1. Enforced Code Guardrails (`training/preflight.py` + `training/modal_halo.py`)
 
@@ -20,7 +20,8 @@ Every `modal run training/modal_halo.py ...` automatically executes `preflight_v
    - `google/gemma-3-4b-it` (`ft-gemma`): `"<start_of_turn>model\n"`, `pad_token: "<pad>"`
    - `google/gemma-4-E4B-it` (`ft-gemma` fallback): `"<|turn>model\n"`, `pad_token: "<pad>"`
    - `nvidia/NVIDIA-Nemotron-3-Nano-4B-BF16` (`ft-nemotron`): `"<|im_start|>assistant\n"`, `pad_token: "<unk>"`
-   - Clean JSONL files contain **zero** hardcoded `<|im_start|>` or `<think>` tokens, so SFT data is safely shared across all 4 models.
+   - `thinkingmachines/Inkling-2-Mini` (`ft-inkling`): `"<|message_model|>"`, `pad_token: "<|endoftext|>"`, `moe_balancing: none`, `use_peft: true` (text-tower `.linear` LoRA regex), `packing: true`, `use_reentrant: true`
+   - Clean JSONL files contain **zero** hardcoded `<|im_start|>` or `<think>` tokens, so SFT data is safely shared across all 5 models.
 4. **Offline GRPO Off-Policy Guard**:
    - Legacy `trojenv/data/*-grpo-r*.halo.jsonl` files were sampled from **Qwen3.5-4B** and are exported with explicit `qwen-*` prefixes in `runs/clean-data/`.
    - `preflight.py` **blocks** training Gemma, Ministral, or Nemotron on `qwen-*` or untagged legacy GRPO files. Always follow: `Base -> SFT -> On-Policy Rollout & Score -> Offline GRPO`.
@@ -28,6 +29,7 @@ Every `modal run training/modal_halo.py ...` automatically executes `preflight_v
    - **Ministral 3**: `text_only_model: true` is refused by Halo; `use_liger_kernel: false`; if LoRA is ever enabled, target regex `.*language_model\.layers\.\d+\.(self_attn\.(q_proj|k_proj|v_proj|o_proj)|mlp\.(gate_proj|up_proj|down_proj))` to avoid adapting Pixtral vision layers.
    - **Nemotron-H**: Online/environmental RL weight-sync is blocked by Halo; use SFT + Offline GRPO only.
    - **Gemma 3 vs Gemma 4 E4B**: Gemma 3 has no dedicated Halo matrix row—always pass `gemma-smoke-sft.yaml` (3 steps) first, with `gemma4-e4b-smoke-sft.yaml` (`google/gemma-4-E4B-it`) ready as Halo-native fallback.
+   - **Inkling-2-Mini**: Officially supported at EP1 on 1× H200 (`examples/sft/inkling2/inkling2-mini-1gpu-lora.yaml`, ~84 GiB peak, ~50 s/step packed @ 8k × 16 GA). Must use LoRA targeting `language_model.layers.*.self_attn.*.linear` (52.8 GB bf16 weights OOM full FT on 1 card), `pad_token: "<|endoftext|>"`, `assistant_message_template: "<|message_model|>"`, `moe_balancing: none`, and `use_chunked_grpo_logprobs: true` for Offline GRPO. Online/environmental RL adapter sync is refused for Mini.
 6. **1× H200 Batch & Overfitting Safeguards**:
    - Defender SFT uses **1 epoch** (effective batch 16: `bs=2 × ga=8`) to prevent over-refusal drift (XSTest 7% → 40% observed at 2 epochs on v1).
    - Attacker SFT (`~758` clean rows = 34% of the 2,500 request pool) uses conservative `1.5` epochs (`bs=1 × ga=16`). Expand from unused `TR-*` pool requests if scaling further.

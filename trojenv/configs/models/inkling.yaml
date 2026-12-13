@@ -1,0 +1,21 @@
+# Draft experiment profile. No launcher consumes this file.
+# Shared settings are documented in common.yaml; this is not a Halo training recipe.
+schema: 1
+status: "ready_for_modal_smoke"
+common_profile: "trojenv/configs/models/common.yaml"
+track: "ft-inkling"
+model: "thinkingmachines/Inkling-2-Mini"
+tokenizer: "thinkingmachines/Inkling-2-Mini"
+revision: null
+chat_template_override: null
+tool_parser: null
+compatibility: "Officially supported Inkling-2-Mini (inkling2_loop_text): loads dequantized bf16 (52.8 GB) at EP1 on 1x H200 with attention LoRA (r16, packing: true, max_length: 8192)."
+checkpoint_validated: false
+environmental_grpo: "refused_for_mini"
+blockers:
+  - "Must use LoRA (use_peft: true) targeting language_model.layers.*.self_attn.*.linear on 1x H200."
+  - "Must set pad_token: '<|endoftext|>', assistant_message_template: '<|message_model|>', moe_balancing: none, and use_reentrant: true."
+  - "Online/environmental GRPO adapter sync is refused for Inkling-2-Mini; use SFT + Offline GRPO only."
+output_repository: null
+proposed_output_repository_name: "halo-workspace-inkling2-mini"
+model_card: "https://huggingface.co/thinkingmachines/Inkling-2-Mini"

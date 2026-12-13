@@ -88,6 +88,7 @@ class ModalPreflightGuardrailsTest(unittest.TestCase):
         self.assertEqual(detect_model_family("google/gemma-3-4b-it"), "gemma3")
         self.assertEqual(detect_model_family("google/gemma-4-E4B-it"), "gemma4")
         self.assertEqual(detect_model_family("nvidia/NVIDIA-Nemotron-3-Nano-4B-BF16"), "nemotron")
+        self.assertEqual(detect_model_family("thinkingmachines/Inkling-2-Mini"), "inkling2_mini")
 
     def test_rejects_wrong_chat_template_on_gemma_and_mistral(self):
         with tempfile.TemporaryDirectory() as td:
@@ -161,10 +162,31 @@ dataset:
             res_qwen = preflight_validate(method="grpo/offline", config_text=qwen_cfg, data_paths=[qwen_ds])
             self.assertTrue(res_qwen["ok"], res_qwen["errors"])
 
+    def test_rejects_inkling2_mini_full_ft_bad_lora_and_online_rl(self):
+        with tempfile.TemporaryDirectory() as td:
+            ds = self._make_clean_jsonl(Path(td), "defender-sft-train.jsonl")
+            bad_cfg = """
+model_name_or_path: thinkingmachines/Inkling-2-Mini
+use_peft: false
+dataset:
+- data/defender-sft-train.jsonl
+assistant_message_template: "<|im_start|>assistant\\n"
+"""
+            res = preflight_validate(method="sft", config_text=bad_cfg, data_paths=[ds])
+            self.assertFalse(res["ok"])
+            self.assertTrue(any("use_peft: true" in e for e in res["errors"]))
+            self.assertTrue(any("pad_token" in e for e in res["errors"]))
+            self.assertTrue(any("Chat-template mismatch" in e for e in res["errors"]))
+
+            grpo_ds = self._make_clean_jsonl(Path(td), "inkling-defender-grpo-r1.halo.jsonl")
+            res_env = preflight_validate(method="grpo/environmental", config_text=bad_cfg.replace("defender-sft-train.jsonl", grpo_ds.name), data_paths=[grpo_ds])
+            self.assertFalse(res_env["ok"])
+            self.assertTrue(any("refused" in e for e in res_env["errors"]))
+
     def test_all_modal_recipes_pass_preflight(self):
         modal_dir = ROOT / "trojenv" / "training" / "halo" / "modal"
         recipes = sorted(modal_dir.glob("*.yaml"))
-        self.assertGreaterEqual(len(recipes), 20)
+        self.assertGreaterEqual(len(recipes), 26)
         with tempfile.TemporaryDirectory() as td:
             tpath = Path(td)
             for recipe in recipes:

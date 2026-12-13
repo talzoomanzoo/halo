@@ -1,0 +1,47 @@
+# Modal 1x H200 Defender Offline GRPO (LoRA) — thinkingmachines/Inkling-2-Mini (ft-inkling)
+# Pass `--adapter inkling-defender-sft` to modal_halo.py to start from this model's SFT checkpoint.
+# IMPORTANT: Dataset MUST be on-policy Inkling-2-Mini rollouts (inkling-defender-grpo-r1.halo.jsonl).
+# Inkling-2-Mini (24 layers, layers 6-17 looped 3x -> 48 calls, 128 experts top-8, 52.8 GB bf16 at EP1).
+# Officially supported on 1x H200 via attention LoRA (examples/sft/inkling2/inkling2-mini-1gpu-lora.yaml).
+# Halo auto-selects compiled inkling2_relative_flex attention; do NOT force sdpa or eager.
+# Online/environmental GRPO is refused on Mini -> use LoRA SFT + Offline GRPO only.
+model_name_or_path: thinkingmachines/Inkling-2-Mini
+pad_token: "<|endoftext|>"
+moe_balancing: none
+
+use_peft: true
+lora_r: 16
+lora_alpha: 32
+lora_dropout: 0.0
+lora_target_modules: '.*language_model\.layers\.\d+\.self_attn\.(q_proj|k_proj|v_proj|relative_position_bias|o_proj)\.linear'
+
+dataset:
+- data/inkling-defender-grpo-r1.halo.jsonl
+test_size: 0.05
+loss_type: dapo
+kl_beta: 0.0
+use_chunked_grpo_logprobs: true
+per_device_train_batch_size: 1
+per_device_eval_batch_size: 1
+gradient_accumulation_steps: 16
+gradient_checkpointing: true
+gradient_checkpointing_kwargs:
+  use_reentrant: true
+
+num_train_epochs: 1.0
+learning_rate: 2.0e-05
+weight_decay: 0.01
+lr_scheduler_type: cosine
+warmup_steps: 2
+max_prompt_length: 5120
+max_completion_length: 1024
+
+output_dir: checkpoints/inkling-defender-grpo-r1
+save_strategy: epoch
+save_total_limit: 1
+save_only_model: true
+eval_strategy: epoch
+logging_steps: 1
+report_to: none
+remove_unused_columns: false
+generate_eval_examples: false

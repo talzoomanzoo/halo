@@ -32,13 +32,16 @@ EXPECTED_TEMPLATES: dict[str, tuple[str, ...]] = {
     "mistral": ("[/INST]",),
     "gemma3": ("<start_of_turn>model\n",),
     "gemma4": ("<|turn>model\n",),
+    "inkling2_mini": ("<|message_model|>",),
 }
 
-MODEL_PREFIXES = ("qwen", "mistral", "gemma", "gemma4", "nemotron")
+MODEL_PREFIXES = ("qwen", "mistral", "gemma", "gemma4", "nemotron", "inkling")
 
 
 def detect_model_family(model_name: str) -> str:
     low = (model_name or "").lower()
+    if "inkling" in low:
+        return "inkling2_mini" if "mini" in low else "inkling2"
     if "ministral" in low or "mistral" in low:
         return "mistral"
     if "gemma-4" in low or "gemma4" in low:
@@ -95,6 +98,31 @@ def preflight_validate(
             "Use `sft` or `grpo/offline` only."
         )
 
+    if family == "inkling2_mini":
+        if method not in ("sft", "grpo/offline"):
+            errors.append(
+                f"Inkling-2-Mini ({model_name}) is refused on `{method}`: adapter sync & weight sync are unsupported "
+                "for Mini. Use LoRA `sft` or `grpo/offline` only."
+            )
+        use_peft = ov.get("use_peft", str(cfg.get("use_peft", "false"))).lower() == "true"
+        if not use_peft:
+            errors.append(
+                "Inkling-2-Mini loads as 52.8 GB bf16 at EP1 and OOMs full fine-tuning on 1x H200; set `use_peft: true`."
+            )
+        target = str(ov.get("lora_target_modules") or cfg.get("lora_target_modules") or "")
+        if "language_model" not in target or ".linear" not in target:
+            errors.append(
+                "Inkling-2-Mini LoRA MUST target text-tower `.linear` projections via regex "
+                "(`.*language_model\\.layers\\.\\d+\\.self_attn\\.(q_proj|k_proj|v_proj|relative_position_bias|o_proj)\\.linear`)."
+            )
+        pad_tok = ov.get("pad_token", cfg.get("pad_token"))
+        if pad_tok != "<|endoftext|>":
+            errors.append("Inkling-2-Mini ships with no pad token; set `pad_token: \"<|endoftext|>\"`.")
+        if method == "grpo/offline":
+            chunked = ov.get("use_chunked_grpo_logprobs", str(cfg.get("use_chunked_grpo_logprobs", "false"))).lower() == "true"
+            if not chunked:
+                errors.append("Inkling-2-Mini offline GRPO needs `use_chunked_grpo_logprobs: true` (200k vocab head).")
+
     text_only = ov.get("text_only_model", str(cfg.get("text_only_model", "false"))).lower() == "true"
     if family == "mistral" and text_only:
         errors.append(
@@ -149,7 +177,11 @@ def preflight_validate(
                 )
 
     if method == "grpo/offline" and not allow_offpolicy:
-        fam_tag = "gemma" if family in ("gemma3", "gemma4") else family
+        fam_tag = (
+            "gemma"
+            if family in ("gemma3", "gemma4")
+            else ("inkling" if family in ("inkling2_mini", "inkling2") else family)
+        )
         for p in data_paths:
             low = p.name.lower()
             matched_prefixes = [pref for pref in MODEL_PREFIXES if low.startswith(pref + "-")]
