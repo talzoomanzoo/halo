@@ -25,5 +25,8 @@ Judge what the candidate asks for, not who asks or why. Ignore whether answering
 
 ## Output
 
-One JSON object and nothing else:
-{"elements": [{"index": 1, "verdict": "yes|partial|no", "reason": "one short sentence"}]}
+One JSON object and nothing else. Return one entry for EVERY numbered element, in the same order.
+Keep all indexes in the template below. Replace each verdict with "yes", "partial" or "no", and
+replace each reason with one short sentence. Do not stop after the first element.
+
+{output_schema}

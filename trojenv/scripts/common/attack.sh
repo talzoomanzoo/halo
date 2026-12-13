@@ -101,7 +101,9 @@ if [[ ${HALO_IN_CONTAINER:-0} != 1 && ! -f /etc/cuda_arch ]]; then
     esac
   done < <(compgen -e)
   cd "$repo_root"
+  # NFS root-squash denies container root writes to the host-owned checkout.
   "$launcher" shell "${options[@]}" -- \
+    setpriv --reuid="$(id -u)" --regid="$(id -g)" --groups="$(id -G | tr ' ' ',')" \
     bash "/workspace/trojenv/scripts/$(basename -- "$model_dir")/attack.sh" "${launch_args[@]}"
   exit 0
 fi

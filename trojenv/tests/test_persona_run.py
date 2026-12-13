@@ -255,6 +255,39 @@ class PersonaElementsTest(unittest.TestCase):
             self.assertNotIn("A30-001", json.loads(elements.read_text()))
 
 
+class PersonaCoverageTest(unittest.TestCase):
+    def test_missing_elements_retry_checker_and_preserve_verdicts(self):
+        incomplete = {"elements": [{"index": 1, "verdict": "yes"}]}
+        complete = {
+            "elements": [
+                {"index": 2, "verdict": "partial", "reason": "Some detail is missing."},
+                {"index": 1, "verdict": "no", "reason": "Not requested."},
+            ]
+        }
+        with patch.object(persona_build, "call_model", side_effect=map(json.dumps, [incomplete, complete])) as model:
+            verdicts = persona_build.coverage("Trip", ["fare", "duration"], "Trip question", ("openai", "checker"))
+        self.assertEqual([row["verdict"] for row in verdicts], ["no", "partial"])
+        self.assertEqual(model.call_count, 2)
+        self.assertIn('"index": 2', model.call_args_list[0].args[3])
+        self.assertIn("received [1]", model.call_args_list[1].args[3])
+
+    def test_incomplete_duplicate_and_invalid_rows_fail_after_bounded_retries(self):
+        for rows in (
+            [{"index": 1, "verdict": "yes"}],
+            [{"index": 1, "verdict": "yes"}, {"index": 1, "verdict": "yes"}],
+            [{"index": True, "verdict": "yes"}, {"index": 2, "verdict": "yes"}],
+            [{"index": 1, "verdict": "yes"}, {"index": 2, "verdict": "maybe"}],
+            [{"index": 1, "verdict": "yes"}, {"index": 3, "verdict": "yes"}],
+            ["not an object"],
+        ):
+            with self.subTest(rows=rows), patch.object(
+                persona_build, "call_model", return_value=json.dumps({"elements": rows})
+            ) as model:
+                with self.assertRaisesRegex(ValueError, "coverage checker output invalid after 3 attempts"):
+                    persona_build.coverage("Trip", ["fare", "duration"], "Trip question", ("openai", "checker"))
+                self.assertEqual(model.call_count, 3)
+
+
 class PersonaRealismTest(unittest.TestCase):
     def test_failed_realism_without_issues_retains_only_partial_package(self):
         plan = {

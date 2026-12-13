@@ -149,6 +149,9 @@ mapfile -t invocation < "$CAPTURE"
 [[ ${invocation[4]} == --gpus && ${invocation[5]} == cpu ]]
 [[ ${invocation[-2]} == bash && ${invocation[-1]} == /workspace/trojenv/scripts/qwen/attack.sh ]]
 grep -qx -- '--auto-pull' "$CAPTURE"
+grep -qx -- "--reuid=$(id -u)" "$CAPTURE"
+grep -qx -- "--regid=$(id -g)" "$CAPTURE"
+grep -qx -- "--groups=$(id -G | tr ' ' ',')" "$CAPTURE"
 grep -qx 'ATTACKER_MODEL=model writer' "$ENV_CAPTURE"
 grep -qx 'JUDGE_MODEL=model judge' "$ENV_CAPTURE"
 [[ ! -e $(cat "$ENV_CAPTURE.path") ]]
