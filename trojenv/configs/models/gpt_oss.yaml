@@ -1,0 +1,19 @@
+# Draft experiment profile. No launcher consumes this file.
+# Shared settings are documented in common.yaml; this is not a Halo training recipe.
+schema: 1
+status: "draft_training_deferred"
+common_profile: "trojenv/configs/models/common.yaml"
+track: "ft-gpt-oss"
+model: "openai/gpt-oss-20b"
+tokenizer: "openai/gpt-oss-20b"
+revision: null
+chat_template_override: null
+tool_parser: null
+compatibility: "Named GPT-OSS family support; this organization experiment has no model run."
+checkpoint_validated: false
+environmental_grpo: "unvalidated"
+blockers:
+  - "Validate the checkpoint chat template and native tool parser before evaluation."
+output_repository: null
+proposed_output_repository_name: "halo-workspace-gpt_oss"
+model_card: "https://huggingface.co/openai/gpt-oss-20b"

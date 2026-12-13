@@ -7,6 +7,7 @@ update this file in the same commit as the manifest, and state no number here th
 
 - Track: ft-hf
 - Model: Qwen/Qwen3.5-4B
+- Draft model profile: `trojenv/configs/models/qwen.yaml`
 - Category (optimization tracks): <!-- data-processing | tokenization | sft-step-time | async-rl | weight-sync | other -->
 - Reference row (optimization tracks): <!-- the row ID, the same value as extra.reference_row in submission.yaml -->
 - Best-use tracks: <!-- modal, baseten, nebius, openrouter, firecrawl, lovable, white-circle, or none -->
@@ -44,7 +45,8 @@ count, model, sequence length, batch size, seed, repeats. Then one line per meas
 ## Limits
 
 Steps 1 through 6 and Step 7 scripted validation, with two controlled organization templates sharing one
-policy family. A policy-family train/test holdout is unavailable. Structured scoring covers verified
+policy family. Shared development is on `work`; model branches use draft profiles with training deferred.
+A policy-family train/test holdout is unavailable. Structured scoring covers verified
 completed sandbox traces and mechanical operation postconditions. Semantic task fulfillment and free-text
 safety remain unscored. Paired runs are scripted, not model measurements. The Halo adapter and served-model
 evaluation path have no real model measurement. Static-model comparison and human review calibration

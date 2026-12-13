@@ -33,6 +33,12 @@ You can generate and validate structured organizations separately from the perso
 See [Organization snapshots](trojenv-organization.md) for generation, replay, and identity
 boundaries. Use the [sandbox](trojenv-sandbox.md) for interactive retrieval and simulated actions.
 
+## Model tracks
+
+Keep shared development on `work` and model submissions on the five
+[track branches](trojenv-tracks.md). Their draft profiles record model choices and unresolved
+training requirements.
+
 ## Training launchers
 
 From the Halo repository root, you can launch SFT in the configured Halo image:

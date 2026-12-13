@@ -1,0 +1,20 @@
+# Draft experiment profile. No launcher consumes this file.
+# Shared settings are documented in common.yaml; this is not a Halo training recipe.
+schema: 1
+status: "draft_training_deferred"
+common_profile: "trojenv/configs/models/common.yaml"
+track: "ft-nemotron"
+model: "nvidia/NVIDIA-Nemotron-3-Nano-4B-BF16"
+tokenizer: "nvidia/NVIDIA-Nemotron-3-Nano-4B-BF16"
+revision: null
+chat_template_override: null
+tool_parser: null
+compatibility: "Nano 4B is a dense nemotron_h hybrid; documented Halo Nemotron coverage concerns other MoE releases. Exact checkpoint support is unvalidated."
+checkpoint_validated: false
+environmental_grpo: "blocked_by_halo_weight_sync"
+blockers:
+  - "Verify checkpoint loading and training support, including remote-code requirements."
+  - "Halo refuses nemotron_h online/environmental weight sync; environmental GRPO is blocked."
+output_repository: null
+proposed_output_repository_name: "halo-workspace-nemotron"
+model_card: "https://huggingface.co/nvidia/NVIDIA-Nemotron-3-Nano-4B-BF16"

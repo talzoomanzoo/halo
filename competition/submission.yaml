@@ -165,3 +165,4 @@ limitations: "Two controlled organization templates share one policy family, so 
 # Every value under `extra` is a quoted string.
 extra:
   model: "Qwen/Qwen3.5-4B"
+  model_profile: "trojenv/configs/models/qwen.yaml"
