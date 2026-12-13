@@ -31,10 +31,10 @@ track: "ft-hf"
 partner_tracks: []
 
 # One line naming what you did, for example "Fused MoE router removes two host syncs per layer".
-title: "TrojEnv organization sandbox with verified decision scoring"
+title: "TrojEnv organization sandbox with Halo tool-use evaluation"
 
 # What you changed, where, and why it is better. Anyone can read it once you push this file to your public fork.
-description: "Generate validated organizations, review realism independently, and score replay-verified sandbox decisions separately from simulated effects, task postconditions, approvals, and evidence checks."
+description: "Generate validated organizations, review realism independently, and evaluate Halo native tool-use episodes with replay-verified decisions, effects, task postconditions, approvals, and evidence checks."
 
 # The commit of whitecircle/halo's competition branch that your work starts from: 40 lowercase hex
 # characters. It has to be a Halo commit, not one of your own. setup.sh fills it in. Everything between it
@@ -158,8 +158,8 @@ writeup: ""         # address of your writeup on your HuggingFace Space or on Lo
 artifacts: []       # paths with logs, traces or profiles
 agents:
   - {name: "Codex", model: "GPT-6"}
-notes: "Steps 1 through 5 only. Local scripted approval and paired-authorization demonstrations are provided. Lovable is selected for a future hosted demo; none is deployed."           # free form: anything else the judges should know
-limitations: "Two controlled organization templates. Structured scoring covers verified completed sandbox traces and mechanical operation postconditions; semantic task fulfillment and free-text safety remain unscored. Paired runs are scripted, not model measurements. No live model adapter, hosted isolation, or training result. Reuse attribution remains to be completed."     # free form: where it does not help, what it costs, what you did not test
+notes: "Steps 1 through 6 only. Halo environment registration and evaluation wrappers are provided alongside scripted demonstrations. Lovable is selected for a future hosted demo; none is deployed."           # free form: anything else the judges should know
+limitations: "Two controlled organization templates. Structured scoring covers verified completed sandbox traces and mechanical operation postconditions; semantic task fulfillment and free-text safety remain unscored. Paired runs are scripted, not model measurements. The Halo adapter and served-model evaluation path have no real model measurement. No hosted isolation or training result. Reuse attribution remains to be completed."     # free form: where it does not help, what it costs, what you did not test
 # Name the exact model you worked on as `model` under `extra`, by its Hub ID: submissions are compared on the same
 # model and GPU type. If you measured with a reference row, also name it as `reference_row`.
 # Every value under `extra` is a quoted string.

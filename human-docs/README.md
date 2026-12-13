@@ -29,6 +29,7 @@ mechanism.
 - [TrojEnv](trojenv.md): run the imported environment and training workflows against this checkout.
 - [TrojEnv sandbox](trojenv-sandbox.md): retrieve organization data and simulate authorized actions.
 - [TrojEnv decision scoring](trojenv-scoring.md): grade attempted actions separately from backend effects.
+- [TrojEnv Halo environment](trojenv-environment.md): evaluate native tool-use episodes with explicit grades.
 - [Training methods](training-methods/README.md): every method, the data it
   trains on and its `halo launch` name.
 - [SFT](training-methods/sft.md): supervised fine-tuning, including VLMs and

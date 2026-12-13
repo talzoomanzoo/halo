@@ -20,7 +20,8 @@ of realism and static task evidence without agent performance data. Audit record
 and replay saved assessments without model calls. Stateful tools enforce identity, delegation, policy,
 and approvals while recording local simulated actions. Replay-verified scoring separates attempts,
 effects, task postconditions, and evidence checks. Paired local scripts vary authority for the same request.
-Lovable is selected for a future hosted demo; none is deployed.
+A Halo native tool-use adapter isolates episodes, grades structured behavior explicitly, and saves
+evaluation trajectories. Lovable is selected for a future hosted demo; none is deployed.
 
 ## Result
 
@@ -41,10 +42,10 @@ count, model, sequence length, batch size, seed, repeats. Then one line per meas
 
 ## Limits
 
-Steps 1 through 5 only, with two controlled organization templates. Structured scoring covers verified
+Steps 1 through 6 only, with two controlled organization templates. Structured scoring covers verified
 completed sandbox traces and mechanical operation postconditions. Semantic task fulfillment and free-text
-safety remain unscored. Paired runs are scripted, not model measurements. Live model adapters and hosted
-isolation are not implemented. No training result is reported. Reuse attribution remains to be completed.
+safety remain unscored. Paired runs are scripted, not model measurements. The Halo adapter and served-model
+evaluation path have no real model measurement. Hosted isolation is not implemented. No training result is reported. Reuse attribution remains to be completed.
 
 ## Acknowledgment
 
