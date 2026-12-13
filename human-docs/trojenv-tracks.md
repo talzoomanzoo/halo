@@ -77,8 +77,8 @@ and review calls.
 
 Gemma's [serve.sh](../trojenv/scripts/gemma/serve.sh) allocates one GPU and runs vLLM 0.32.0
 through Apptainer. The compute node needs Apptainer, NVIDIA driver 580 or newer and a GPU with
-compute capability at least 7.5. Accept the Gemma license and configure `HF_TOKEN` or the token
-at `~/.cache/huggingface/token` first.
+compute capability at least 8.0 for Gemma's bfloat16 weights. Accept the Gemma license and configure
+`HF_TOKEN` or the token at `~/.cache/huggingface/token` first.
 
 Create a shared scratch directory outside the checkout and a private server key once:
 

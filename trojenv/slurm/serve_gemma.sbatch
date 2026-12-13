@@ -59,7 +59,7 @@ free_mib=${free_mib//[[:space:]]/}
 echo "Job $SLURM_JOB_ID on $(hostname): $gpu_name; compute capability $capability; driver $driver; free GPU memory ${free_mib} MiB"
 df -h -- "$scratch" "${SLURM_TMPDIR:-/tmp}"
 free -h
-awk -v capability="$capability" 'BEGIN { exit !(capability + 0 >= 7.5) }' || fail 'vLLM requires compute capability 7.5 or newer'
+awk -v capability="$capability" 'BEGIN { exit !(capability + 0 >= 8.0) }' || fail 'Gemma bfloat16 serving requires compute capability 8.0 or newer'
 [[ ${driver%%.*} =~ ^[0-9]+$ && ${driver%%.*} -ge 580 ]] || fail 'the CUDA 13 image requires NVIDIA driver 580 or newer'
 [[ $free_mib =~ ^[0-9]+$ && $free_mib -ge 14336 ]] || fail 'at least 14 GiB of free GPU memory is required'
 df -Pk -- "$scratch" | awk 'END { exit !($4 >= 20 * 1024 * 1024) }' || fail 'scratch needs at least 20 GiB free for the image and model cache'
@@ -102,7 +102,7 @@ export APPTAINERENV_CUDA_VISIBLE_DEVICES="$CUDA_VISIBLE_DEVICES"
 echo "Starting google/gemma-3-4b-it with $image; waiting up to ${wait_seconds}s for readiness"
 apptainer exec --nv --bind "$scratch:$scratch" --bind "$repo:/workspace" --bind "$TMPDIR:$TMPDIR" \
   "$image" vllm serve google/gemma-3-4b-it \
-  --host 0.0.0.0 --port "$port" --language-model-only --dtype half \
+  --host 0.0.0.0 --port "$port" --language-model-only --dtype bfloat16 \
   --max-model-len "$max_length" --max-num-seqs 2 --gpu-memory-utilization 0.85 &
 server_pid=$!
 deadline=$((SECONDS + wait_seconds))
