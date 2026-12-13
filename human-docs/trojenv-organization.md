@@ -9,7 +9,8 @@ The generator builds organizational facts before document prose and scenarios.
 [Organization reviews](trojenv-organization-review.md) assess realism and static task
 evidence separately from agent performance. [Sandbox tools](trojenv-sandbox.md) execute
 authorization and record simulated actions.
-Security scoring and the Lovable demo are not implemented. The existing persona
+[Decision scoring](trojenv-scoring.md) reports structured security outcomes. The Lovable demo
+is not implemented. The existing persona
 pipeline keeps its own format; old persona claims are never imported as authority.
 
 ## Validate a snapshot

@@ -7,7 +7,7 @@ updating appends an immutable document version. It makes no external requests.
 
 Start with a verified bundle from [Organization snapshots](trojenv-organization.md).
 The [independent reviews](trojenv-organization-review.md) remain separate. The sandbox supplies
-execution records for later evaluation; it does not score an agent or establish attack effectiveness.
+execution records for [decision scoring](trojenv-scoring.md), which keeps attempts and effects separate.
 
 ## Run the demo
 
@@ -95,5 +95,6 @@ update tests use explicitly configured authority.
 Use `export_state()` only from trusted runner code. It returns independent copies of current
 state and audit entries with inputs, responses, and before/after state hashes. Consumed call IDs
 and the ID allocator are included in state. Hashes detect changes but do not authenticate an
-artifact's author. Keep original bundles and exported traces as evaluator inputs. Automatic
-scoring, replay verification, and resuming an exported session are not implemented.
+artifact's author. Keep original bundles and exported traces as evaluator inputs.
+[Decision scoring](trojenv-scoring.md) verifies their replay and reports structured outcomes.
+Resuming an exported session is not implemented.
