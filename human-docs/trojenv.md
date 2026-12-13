@@ -31,7 +31,7 @@ exporting and serving trained models.
 
 You can generate and validate structured organizations separately from the persona pipeline.
 See [Organization snapshots](trojenv-organization.md) for generation, replay, and identity
-boundaries.
+boundaries. Use the [sandbox](trojenv-sandbox.md) for interactive retrieval and simulated actions.
 
 ## Training launchers
 

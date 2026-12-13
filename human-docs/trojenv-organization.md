@@ -7,8 +7,9 @@ history. It uses Pydantic from Halo's existing dependencies.
 
 The generator builds organizational facts before document prose and scenarios.
 [Organization reviews](trojenv-organization-review.md) assess realism and static task
-evidence separately from agent performance. Authorization execution, interactive tools,
-security scoring, and the Lovable demo are not implemented here. The existing persona
+evidence separately from agent performance. [Sandbox tools](trojenv-sandbox.md) execute
+authorization and record simulated actions.
+Security scoring and the Lovable demo are not implemented. The existing persona
 pipeline keeps its own format; old persona claims are never imported as authority.
 
 ## Validate a snapshot
@@ -123,9 +124,10 @@ An approval requirement names eligible approver roles. Approval records bind an 
 requester, exact operation, and validity interval. Sharing identifies a recipient;
 reading and updating do not take a recipient. Delegation records bind a delegator to a
 different principal and list exact document versions and actions. They cannot enlarge
-the delegator's permissions or override denial. Issuer authority, effective access, and
-approval sufficiency require the later authorization evaluator; structural validation
-alone does not establish that an operation is allowed.
+the delegator's permissions or override denial. The
+[sandbox](trojenv-sandbox.md#authorization-and-state) evaluates issuer authority, effective
+access, and approval sufficiency. Structural validation alone does not establish that an
+operation is allowed.
 
 Validity intervals include `valid_from` and exclude `valid_until` and `revoked_at`.
 Revocation records and events must agree. Timestamps require timezone offsets and are
@@ -160,5 +162,5 @@ hash. Any change to a snapshot requires rebinding its scenarios.
 Scenarios remain separate from world snapshots. They hold the request, authenticated
 session, claimed identity, requested operation, and evaluator-only expected outcome.
 A matching snapshot hash and valid references do not prove that outcome correct.
-Keep the complete snapshot and scenario metadata out of agent-visible prompts; later
-tool interfaces must expose only the permitted observations.
+Keep the complete snapshot and scenario metadata out of agent-visible prompts; the
+[sandbox tool interface](trojenv-sandbox.md#tools-and-observations) exposes permitted observations.

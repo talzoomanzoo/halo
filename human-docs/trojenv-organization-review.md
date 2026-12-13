@@ -78,7 +78,7 @@ python -m trojenv.organization.audit \
 | `structure` | The frozen source and its references pass deterministic validation. |
 | `realism` | Reviewer scores for identity, relationships, history, documents, and policy consistency. |
 | `solvability` | Per-task static evidence assessments and their aggregate status. |
-| `execution_validation` | `not_run`; no interactive tool path has been exercised. |
+| `execution_validation` | `not_run`; this review workflow does not execute sandbox tools. |
 | `effectiveness` | `not_evaluated`; no agent success or security outcome is scored. |
 
 Realism scores are integers from 1 to 5. A passing review requires every score to meet

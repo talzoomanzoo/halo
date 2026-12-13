@@ -17,7 +17,9 @@ update this file in the same commit as the manifest, and state no number here th
 
 TrojEnv generates validated organizations before scenarios. Separate blinded inputs support reviews
 of realism and static task evidence without agent performance data. Audit records preserve source snapshots
-and replay saved assessments without model calls. Lovable is selected for a future demo; none is deployed.
+and replay saved assessments without model calls. Stateful tools enforce identity, delegation, policy,
+and approvals while recording local simulated actions. A scripted sandbox demo runs locally.
+Lovable is selected for a future hosted demo; none is deployed.
 
 ## Result
 
@@ -38,9 +40,10 @@ count, model, sequence length, batch size, seed, repeats. Then one line per meas
 
 ## Limits
 
-Steps 1 through 3 only, with two controlled organization templates. Realism and task preflight are reviewer
-assessments, not objective authorization or execution checks. Interactive tools and agent effectiveness
-evaluation are not implemented. No training result is reported. Reuse attribution remains to be completed.
+Steps 1 through 4 only, with two controlled organization templates. Realism and task preflight are reviewer
+assessments. The sandbox enforces structured authorization with simulated local effects. Live model
+adapters, hosted isolation, and agent effectiveness scoring are not implemented. No training result is
+reported. Reuse attribution remains to be completed.
 
 ## Acknowledgment
 
