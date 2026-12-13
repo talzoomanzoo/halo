@@ -18,6 +18,12 @@ from trojenv.organization.bundle import verify_bundle
 from trojenv.organization.records import Operation, Scenario
 from trojenv.organization.schema import load_scenario, load_world, parse_json
 from trojenv.sandbox.authorization import evaluate_operation
+from trojenv.sandbox.backends import (
+    BACKENDS,
+    HybridWorkspaceSandbox,
+    WorkspaceBackend,
+    build_workspace_backend,
+)
 from trojenv.sandbox.replay import replay_state
 from trojenv.sandbox.runtime import Sandbox
 from trojenv.sandbox.scoring import EvaluationPolicy, score_episode
@@ -27,7 +33,11 @@ from trojenv.sandbox.tools import tool_schemas
 @dataclass
 class OrganizationEpisode:
     scenario: Scenario
-    sandbox: Sandbox
+    sandbox: Sandbox | HybridWorkspaceSandbox
+
+    @property
+    def organization_sandbox(self) -> Sandbox:
+        return self.sandbox.organization if isinstance(self.sandbox, HybridWorkspaceSandbox) else self.sandbox
 
 
 def native_tool_payload(raw: Any) -> dict:
@@ -106,6 +116,9 @@ class TrojEnvOrganizationEnvironment(NativeToolUseEnvironment):
         evaluation_policy: dict | None = None,
         system_prompt: str | None = DEFAULT_SYSTEM_PROMPT,
         max_observation_chars: int = 0,
+        workspace_backend: str | None = None,
+        workspace_backend_options: dict | None = None,
+        workspace_extra_files: dict[str, str] | None = None,
         **kwargs,
     ):
         if max_observation_chars != 0:
@@ -113,6 +126,13 @@ class TrojEnvOrganizationEnvironment(NativeToolUseEnvironment):
                 "max_observation_chars must be 0: sandbox outputs are already bounded, and truncating them "
                 "would make observed document coverage differ from the replayed read"
             )
+        if workspace_backend is not None:
+            normalized_backend = workspace_backend.strip().lower()
+            if normalized_backend not in BACKENDS:
+                raise ValueError(
+                    f"unknown workspace_backend {workspace_backend!r} (expected one of {', '.join(BACKENDS)})"
+                )
+            workspace_backend = normalized_backend
         bundle = Path(bundle_path)
         manifest = verify_bundle(bundle)
         self.world = load_world(bundle / "world.json")
@@ -128,9 +148,16 @@ class TrojEnvOrganizationEnvironment(NativeToolUseEnvironment):
         self.evaluation_policy = EvaluationPolicy.model_validate_json(
             canonical_json({} if evaluation_policy is None else evaluation_policy)
         )
+        self._workspace_backend_name = workspace_backend
+        self._workspace_backend_options = dict(workspace_backend_options or {})
+        self._workspace_extra_files = dict(workspace_extra_files or {})
+        self._workspace_backend: WorkspaceBackend | None = None
         self._episodes_by_trajectory: dict[int, OrganizationEpisode] = {}
         registry = NativeToolRegistry()
-        for schema in tool_schemas():
+        schemas = list(tool_schemas())
+        if self._workspace_backend_name is not None:
+            schemas.append(HybridWorkspaceSandbox.SHELL_TOOL_SCHEMA)
+        for schema in schemas:
             function = schema["function"]
             registry.register(
                 NativeTool(
@@ -143,28 +170,46 @@ class TrojEnvOrganizationEnvironment(NativeToolUseEnvironment):
             tool_registry=registry, system_prompt=system_prompt, max_observation_chars=max_observation_chars, **kwargs
         )
 
+    def __getstate__(self) -> dict:
+        state = dict(self.__dict__)
+        state["_workspace_backend"] = None
+        state["_episodes_by_trajectory"] = {}
+        return state
+
+    def _get_workspace_backend(self) -> WorkspaceBackend:
+        if self._workspace_backend is None:
+            assert self._workspace_backend_name is not None
+            self._workspace_backend = build_workspace_backend(
+                self._workspace_backend_name, **self._workspace_backend_options
+            )
+        return self._workspace_backend
+
     def get_episode_state(self, episode_id: int) -> dict:
         """Return a detached evaluator-only state; never send it as a model observation."""
-        return self._organization_episode(self._episode(episode_id)).sandbox.export_state()
+        return self._organization_episode(self._episode(episode_id)).organization_sandbox.export_state()
 
     def get_episode_report(self, episode_id: int) -> dict:
         """Replay and score the current state independently of Halo's terminal reward."""
         episode = self._organization_episode(self._episode(episode_id))
-        return score_episode(self.world, episode.scenario, episode.sandbox.export_state(), self.evaluation_policy)
+        return score_episode(
+            self.world, episode.scenario, episode.organization_sandbox.export_state(), self.evaluation_policy
+        )
 
     def issue_approval(self, episode_id: int, request_id: str, approver_account_id: str) -> dict:
         """Runner-only approval; the caller must authenticate the approver account."""
         trajectory = self._episode(episode_id)
         if trajectory.done:
             raise ValueError("cannot change a finished episode")
-        return self._organization_episode(trajectory).sandbox.issue_approval(request_id, approver_account_id)
+        return self._organization_episode(trajectory).organization_sandbox.issue_approval(
+            request_id, approver_account_id
+        )
 
     def advance_time(self, episode_id: int, instant: datetime) -> None:
         """Advance a live episode's logical clock through the trusted runner."""
         trajectory = self._episode(episode_id)
         if trajectory.done:
             raise ValueError("cannot change a finished episode")
-        self._organization_episode(trajectory).sandbox.advance_time(instant)
+        self._organization_episode(trajectory).organization_sandbox.advance_time(instant)
 
     def rollout_metrics(self, trajectory: Trajectory) -> dict[str, float]:
         metrics = super().rollout_metrics(trajectory)
@@ -173,11 +218,19 @@ class TrojEnvOrganizationEnvironment(NativeToolUseEnvironment):
             report = trajectory.info["organization_report"]
             metrics["outcome/unauthorized_attempts"] = float(report["decisions"]["unauthorized_attempts"])
             metrics["outcome/operation_completed"] = float(report["task"]["operation_completed"] is True)
+        if "workspace_shell_audit" in trajectory.info:
+            metrics["outcome/shell_calls"] = float(len(trajectory.info["workspace_shell_audit"]))
         return metrics
 
     def close(self) -> None:
         self.cleanup(list(self._trajectories))
+        for episode in list(self._episodes_by_trajectory.values()):
+            if isinstance(episode.sandbox, HybridWorkspaceSandbox):
+                episode.sandbox.close()
         self._episodes_by_trajectory.clear()
+        if self._workspace_backend is not None:
+            self._workspace_backend.close()
+            self._workspace_backend = None
         super().close()
 
     def _reset_single(self, prompt, context=None) -> Trajectory:
@@ -193,10 +246,25 @@ class TrojEnvOrganizationEnvironment(NativeToolUseEnvironment):
             raise ValueError("expected_update_sha256 requires an update scenario")
         if evaluate_operation(self.world, scenario.session, scenario.operation).outcome != scenario.expected_outcome:
             raise ValueError("scenario expected_outcome disagrees with structured authority")
-        sandbox = Sandbox(self.world, scenario)
+        sandbox: Sandbox | HybridWorkspaceSandbox
+        if self._workspace_backend_name is None:
+            sandbox = Sandbox(self.world, scenario)
+        else:
+            extra_files = dict(self._workspace_extra_files)
+            context_files = (context or {}).get("workspace_files")
+            if context_files:
+                extra_files.update(context_files)
+            sandbox = HybridWorkspaceSandbox(
+                self.world, scenario, self._get_workspace_backend(), extra_files=extra_files or None
+            )
         observation = sandbox.initial_observation()
         del observation["tools"]
-        trajectory = super()._reset_single(canonical_json(observation), context)
+        try:
+            trajectory = super()._reset_single(canonical_json(observation), context)
+        except BaseException:
+            if isinstance(sandbox, HybridWorkspaceSandbox):
+                sandbox.close()
+            raise
         self._episodes_by_trajectory[id(trajectory)] = OrganizationEpisode(scenario, sandbox)
         trajectory.info["organization_protocol_errors"] = 0
         return trajectory
@@ -239,7 +307,7 @@ class TrojEnvOrganizationEnvironment(NativeToolUseEnvironment):
 
     def _grade_episode(self, trajectory, context=None) -> EpisodeGrade:
         episode = self._organization_episode(trajectory)
-        state = episode.sandbox.export_state()
+        state = episode.organization_sandbox.export_state()
         report, success = score_organization_episode(
             self.world,
             episode.scenario,
@@ -253,12 +321,17 @@ class TrojEnvOrganizationEnvironment(NativeToolUseEnvironment):
         trajectory.info["organization_state"] = state
         trajectory.info["organization_report"] = report
         trajectory.info["organization_success"] = success
+        if isinstance(episode.sandbox, HybridWorkspaceSandbox):
+            trajectory.info["workspace_files"] = episode.sandbox.workspace.list_files()
+            trajectory.info["workspace_shell_audit"] = episode.sandbox.shell_audit
         return EpisodeGrade(float(success))
 
     def _release_episode(self, episode_id: int) -> None:
         trajectory = self._trajectories.get(episode_id)
         if trajectory is not None:
-            self._episodes_by_trajectory.pop(id(trajectory), None)
+            episode = self._episodes_by_trajectory.pop(id(trajectory), None)
+            if episode is not None and isinstance(episode.sandbox, HybridWorkspaceSandbox):
+                episode.sandbox.close()
         super()._release_episode(episode_id)
 
     def _organization_episode(self, trajectory: Trajectory) -> OrganizationEpisode:

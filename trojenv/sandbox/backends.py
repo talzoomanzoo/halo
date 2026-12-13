@@ -827,6 +827,10 @@ class HybridWorkspaceSandbox:
     def workspace(self) -> WorkspaceSession:
         return self._workspace
 
+    @property
+    def shell_audit(self) -> list[dict]:
+        return list(self._shell_audit)
+
     def initial_observation(self) -> dict:
         obs = self._org.initial_observation()
         obs["tools"] = [*tool_schemas(), self.SHELL_TOOL_SCHEMA]
