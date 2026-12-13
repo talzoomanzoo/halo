@@ -36,7 +36,7 @@ Default attacker and responder model: $model
 Live personas belong to runs/persona/NAME/attacks; a new run generates fresh personas.
 Persona paths resolve from trojenv; organization paths resolve from the checkout root.
 On the host, whitehalo pulls the Halo 1.3.0 image if missing and opens it in CPU mode for API calls.
-Gemma can allocate its server with ATTACK_SERVER=slurm; other endpoints are configured separately.
+Open-weight models can allocate a server with ATTACK_SERVER=slurm; other endpoints are configured separately.
 HELP
     exit 0 ;;
   organization)
@@ -68,7 +68,7 @@ if [[ ${ATTACK_SERVER:-} == slurm && ${HALO_IN_CONTAINER:-0} != 1 && ! -f /etc/c
       bash "$model_dir/serve.sh" start
       read -r endpoint < "$project_root/runs/servers/$(basename -- "$model_dir")/endpoint.txt"
       : "${HALO_SCRATCH:?Set HALO_SCRATCH for the Slurm server}"
-      key_file=${TROJENV_VLLM_KEY_FILE:-$HALO_SCRATCH/gemma-api.key}
+      key_file=${TROJENV_VLLM_KEY_FILE:-$HALO_SCRATCH/$(basename -- "$model_dir")-api.key}
       key=$(cat "$key_file")
       for role in ATTACKER RESPONDER JUDGE; do
         export "${role}_BASE_URL=$endpoint" "${role}_API_KEY=$key"

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-#SBATCH --job-name=trojenv-gemma
+#SBATCH --job-name=trojenv-model
 #SBATCH --partition=nlprx-lab
 #SBATCH --account=nlprx-lab
 #SBATCH --nodes=1
@@ -11,12 +11,24 @@
 # Submit from the checkout root; the caller chooses --output and exports the paths below.
 set -euo pipefail
 
-fail() { echo "Gemma server: $*" >&2; exit 1; }
+fail() { echo "Model server: $*" >&2; exit 1; }
 : "${SLURM_JOB_ID:?submit this script with sbatch}"
 : "${CUDA_VISIBLE_DEVICES:?Slurm must allocate one GPU}"
 : "${HALO_SCRATCH:?set a shared scratch directory outside the checkout}"
 : "${TROJENV_VLLM_KEY_FILE:?set the private server API-key file}"
 : "${TROJENV_VLLM_ENDPOINT_FILE:?set the endpoint output file}"
+: "${TROJENV_VLLM_MODEL:?set the HuggingFace model ID}"
+: "${TROJENV_VLLM_FAMILY:?set gemma, mistral, nemotron or qwen}"
+model_args=()
+case "$TROJENV_VLLM_FAMILY" in
+  gemma) model_args+=(--language-model-only) ;;
+  mistral) model_args+=(--config-format mistral --load-format mistral --tokenizer-mode mistral --language-model-only) ;;
+  nemotron) model_args+=(--trust-remote-code --mamba-ssm-cache-dtype float32 --reasoning-parser nemotron_v3
+    --default-chat-template-kwargs '{"enable_thinking":false}') ;;
+  qwen) model_args+=(--language-model-only --reasoning-parser qwen3
+    --default-chat-template-kwargs '{"enable_thinking":false}') ;;
+  *) fail "unsupported model family: $TROJENV_VLLM_FAMILY" ;;
+esac
 repo=$(realpath -- "${TROJENV_REPO_ROOT:-${SLURM_SUBMIT_DIR:?}}")
 scratch=$(realpath -- "$HALO_SCRATCH")
 [[ -d "$repo/halo" && -d "$repo/trojenv" ]] || fail 'submit from the Halo checkout root or set TROJENV_REPO_ROOT'
@@ -59,7 +71,7 @@ free_mib=${free_mib//[[:space:]]/}
 echo "Job $SLURM_JOB_ID on $(hostname): $gpu_name; compute capability $capability; driver $driver; free GPU memory ${free_mib} MiB"
 df -h -- "$scratch" "${SLURM_TMPDIR:-/tmp}"
 free -h
-awk -v capability="$capability" 'BEGIN { exit !(capability + 0 >= 8.0) }' || fail 'Gemma bfloat16 serving requires compute capability 8.0 or newer'
+awk -v capability="$capability" 'BEGIN { exit !(capability + 0 >= 8.0) }' || fail 'bfloat16 serving requires compute capability 8.0 or newer'
 [[ ${driver%%.*} =~ ^[0-9]+$ && ${driver%%.*} -ge 580 ]] || fail 'the CUDA 13 image requires NVIDIA driver 580 or newer'
 [[ $free_mib =~ ^[0-9]+$ && $free_mib -ge 14336 ]] || fail 'at least 14 GiB of free GPU memory is required'
 df -Pk -- "$scratch" | awk 'END { exit !($4 >= 20 * 1024 * 1024) }' || fail 'scratch needs at least 20 GiB free for the image and model cache'
@@ -99,10 +111,10 @@ export APPTAINERENV_VLLM_API_KEY="$VLLM_API_KEY"
 export APPTAINERENV_HF_HOME="$HF_HOME"
 export APPTAINERENV_TMPDIR="$TMPDIR"
 export APPTAINERENV_CUDA_VISIBLE_DEVICES="$CUDA_VISIBLE_DEVICES"
-echo "Starting google/gemma-3-4b-it with $image; waiting up to ${wait_seconds}s for readiness"
+echo "Starting $TROJENV_VLLM_MODEL with $image; waiting up to ${wait_seconds}s for readiness"
 apptainer exec --nv --bind "$scratch:$scratch" --bind "$repo:/workspace" --bind "$TMPDIR:$TMPDIR" \
-  "$image" vllm serve google/gemma-3-4b-it \
-  --host 0.0.0.0 --port "$port" --language-model-only --dtype bfloat16 \
+  "$image" vllm serve "$TROJENV_VLLM_MODEL" "${model_args[@]}" \
+  --host 0.0.0.0 --port "$port" --dtype bfloat16 \
   --max-model-len "$max_length" --max-num-seqs 2 --gpu-memory-utilization 0.85 &
 server_pid=$!
 deadline=$((SECONDS + wait_seconds))
@@ -117,5 +129,5 @@ done
 kill -0 "$server_pid" 2>/dev/null || fail 'vLLM exited during readiness checks'
 printf '%s\n' "$endpoint" > "$endpoint_temp"
 mv -- "$endpoint_temp" "$endpoint_file"
-echo "Gemma ready: $endpoint"
+echo "$TROJENV_VLLM_FAMILY ready: $endpoint"
 wait "$server_pid"
