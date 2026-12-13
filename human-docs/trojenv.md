@@ -27,6 +27,11 @@ Keep training in the Halo image and serving in its separate vLLM environment. Se
 [Installation](installation.md) for the runtime and [Checkpoints](checkpoints.md) for
 exporting and serving trained models.
 
+## Persona package auditors
+
+You can compare White Circle policy checks with the LLM auditor during package generation, using
+identical saved starting packages. See [Compare persona package auditors](trojenv-persona-audits.md).
+
 ## Organization snapshots
 
 You can generate and validate structured organizations separately from the persona pipeline.

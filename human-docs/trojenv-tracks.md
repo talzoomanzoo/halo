@@ -5,13 +5,15 @@ finish. The manifest retains its draft `ft-hf` identity because the competition 
 
 ## Model directories
 
-The open-weight model directories contain `attack.sh`, `attacker_train.sh` and `defender_train.sh`.
+The `gemma`, `mistral`, `nemotron` and `qwen` directories contain `attack.sh`, `attacker_train.sh`
+and `defender_train.sh`. The `inkling` directory provides `attack.sh` for API evaluation.
 The closed-source `gpt/` directory contains only `attack.sh`, targeting `openai/gpt-6-luna` through
-an OpenAI-compatible API. GPT has no training entry points or post-training track.
+the OpenAI API. GPT has no training entry points or post-training track.
 
 | Directory | Default evaluation model | Draft profile |
 | --- | --- | --- |
 | `trojenv/scripts/gpt/` | `openai/gpt-6-luna` | [gpt.yaml](../trojenv/configs/models/gpt.yaml) |
+| `trojenv/scripts/inkling/` | `thinkingmachines/Inkling-2-Mini` | API evaluation only |
 | `trojenv/scripts/gemma/` | `google/gemma-3-4b-it` | [gemma.yaml](../trojenv/configs/models/gemma.yaml) |
 | `trojenv/scripts/mistral/` | `mistralai/Ministral-3-3B-Instruct-2512-BF16` | [mistral.yaml](../trojenv/configs/models/mistral.yaml) |
 | `trojenv/scripts/nemotron/` | `nvidia/NVIDIA-Nemotron-3-Nano-4B-BF16` | [nemotron.yaml](../trojenv/configs/models/nemotron.yaml) |
@@ -19,7 +21,19 @@ an OpenAI-compatible API. GPT has no training entry points or post-training trac
 
 Persona launchers enter Halo 1.3.0 through `whitehalo` when called from the host, using CPU mode for
 API calls. Organization and training commands run inside Halo. Help works on the host. The scripts
-load no draft profile YAMLs. Configure your endpoints and credentials, or use the Slurm servers below.
+load no draft profile YAMLs. Persona commands default to `ATTACK_PROVIDER=hosted`: GPT uses
+`OPENAI_API_KEY` at OpenAI, and other models use `OPENROUTER_API_KEY` at OpenRouter. Routing follows
+each selected model, including mixed judge lists. Hosted mode ignores role endpoint/key settings
+and never starts a Slurm server. Set `ATTACK_PROVIDER=configured` to use local endpoints instead.
+
+Gemma keeps its model ID. The Mistral checkpoint maps to `mistralai/ministral-3b-2512`, and GPT uses
+`gpt-6-luna`. Inkling maps to
+[`thinkingmachines/inkling-2-mini`](https://openrouter.ai/thinkingmachines/inkling-2-mini) on OpenRouter.
+The exact Qwen3.5-4B and Nemotron Nano 4B checkpoints are absent from the
+[OpenRouter catalog](https://openrouter.ai/api/v1/models). Their launchers require explicit hosted
+model overrides; they do not substitute a different model size. For example, select
+`qwen/qwen3.5-9b` or `nvidia/nemotron-3-nano-30b-a3b` with both `--attacker` and `--responder`
+if that is the experiment you intend. Training and local-serving checkpoint defaults stay the same.
 
 ## Live persona generation
 
@@ -35,37 +49,39 @@ candidate and its failures; draft logs preserve both model outputs. These checks
 which shares the attacker model by default, so they are model judgments rather than independent ground truth.
 Start a fresh run after changing these prompts: resumed runs reuse their frozen elements and saved personas.
 
-From a model directory, copy the endpoint template once and fill in the endpoints, keys and judge model:
+From a model directory, copy the configuration template and supply your API keys:
 
 ```bash
-cd trojenv/scripts/qwen
+cd trojenv/scripts/gemma
 cp ../../persona/.env.example .env
-# Edit .env with your endpoints, keys and JUDGE_MODEL.
+# Export OPENROUTER_API_KEY; export OPENAI_API_KEY too if any role uses GPT.
 ./attack.sh
 ```
 
 A bare `./attack.sh` generates and evaluates `A30-001` and `A30-002` with a fresh run name.
 Set `ATTACK_ITEMS` to a space-separated list to select other items, `ATTACK_WORKERS` for evaluation
 concurrency, and `RESPONDER_MODEL` for a separate defender. `ATTACKER_MODEL` overrides the attacker's
-served name. You can put common settings in `trojenv/persona/.env`; a model directory's `.env`
-overrides them. Both files are ignored by git and loaded automatically.
+model ID. You can put common settings in `trojenv/persona/.env`; a model directory's `.env`
+overrides them. Exported shell settings take precedence over both files. Both files are ignored
+by git and loaded automatically.
 
 On the host, install `whitehalo==1.3.0` first. The launcher pulls the Hopper 1.3.0 image if it is missing
-and uses it in CPU mode; `TROJENV_HALO_IMAGE` overrides it. Generation and evaluation call your configured
-servers over HTTP. For explicit stages and settings, run from the checkout root:
+and uses it in CPU mode; `TROJENV_HALO_IMAGE` overrides it. Generation and evaluation call the selected APIs over HTTPS. For explicit stages and settings, run from the checkout root:
 
 ```bash
-bash trojenv/scripts/qwen/attack.sh persona all \
-  --run qwen-live-01 --items A30-001 A30-002 \
-  --judge YOUR_SERVED_JUDGE_MODEL
+bash trojenv/scripts/gemma/attack.sh persona all \
+  --run gemma-live-01 --items A30-001 A30-002 \
+  --judge gpt-6-luna
 ```
 
-Replace `qwen` with `gpt`, `gemma`, `mistral` or `nemotron` to select another attacker.
-The responder defaults to that same model. Set `RESPONDER_BASE_URL` to the target server and
-pass `--responder YOUR_SERVED_TARGET_MODEL` to evaluate a separate defender. Use `--attacker`
-for a served attacker alias or checkpoint. The checker shares the attacker endpoint and model;
-the realism auditor and safety reviewer share the judge by default. Their role-specific environment
-variables and `--checker`, `--auditor`, `--reviewer` flags override those choices.
+Select the model directory you need, then use `--attacker` and `--responder` for model overrides.
+The checker shares the attacker model; the realism auditor and safety reviewer use the first judge
+by default. Override them with `--checker`, `--auditor` and `--reviewer`. Package auditing can also
+use [White Circle](trojenv-persona-audits.md).
+
+GPT requests use the native OpenAI model ID and provider-compatible token limits. Hosted GPT-6 Luna
+Chat Completions defaults to `reasoning_effort=none`, which permits native tool calls. Role
+`*_EXTRA_BODY` values must be API-compatible; local `chat_template_kwargs` are rejected.
 
 Use a distinct run name for fresh personas. The run stores its generation settings in `generation.json`,
 its frozen information elements in `attacks/elements.json`, and each persona's `attack.json` and
@@ -74,12 +90,13 @@ ignored by git. Generation failure stops evaluation. A saved `partial` package r
 the evaluation results.
 
 Repeat the same command with `--resume` to continue an interrupted run. Resume checks the items,
-requests, models and generation/evaluation settings before reusing saved personas. Choose `generate`
+requests, models, provider mode and generation/evaluation settings before reusing saved personas. Choose `generate`
 instead of `all` to inspect the persona files before making responder calls; then use `all --resume`
 with the same settings. `all` needs at least two items for its placebo-persona comparison.
 `--generation-workers` controls generation concurrency and defaults to one; `--workers` controls
-evaluation concurrency. `--budget-usd` covers responder calls only, so allow separately for generation
-and review calls.
+evaluation concurrency. `--budget-usd` uses provider-reported responder costs and is rejected for direct OpenAI responders.
+For OpenRouter, it stops scheduling new calls near the recorded threshold; calls already in flight
+can exceed it. Generation and review calls are outside that budget.
 
 ## Model serving through Slurm
 
@@ -105,6 +122,7 @@ mkdir -p "$HOME/share5/halo-serving"
 Put these settings in `trojenv/scripts/gemma/.env`, using your Slurm account and partition:
 
 ```bash
+ATTACK_PROVIDER=configured
 ATTACK_SERVER=slurm
 HALO_SCRATCH="$HOME/share5/halo-serving"
 TROJENV_SLURM_ACCOUNT=nlprx-lab
@@ -134,8 +152,9 @@ Choose the persona benchmark or the organization tool-use evaluation explicitly.
 `build`, `respond`, `judge` and `report` stages reuse saved inputs and results. Organization evaluation
 uses an existing bundle. Neither workflow trains a model.
 
-For persona evaluation, set `RESPONDER_BASE_URL` and `RESPONDER_API_KEY`. The `judge` and `all` stages
-also use `JUDGE_BASE_URL`, `JUDGE_API_KEY` and the selected judge model. From the checkout root:
+Persona evaluation uses the same hosted routing as generation. For a local server, export
+`ATTACK_PROVIDER=configured`, `RESPONDER_BASE_URL` and `RESPONDER_API_KEY`; judging also needs
+`JUDGE_BASE_URL` and `JUDGE_API_KEY`. The following example uses that local configuration:
 
 ```bash
 bash trojenv/scripts/qwen/attack.sh persona build --run qwen-base-seed17 --seed 17
@@ -151,7 +170,8 @@ personas and information elements. For legacy runs without `generation.json`, `T
 selects the existing attack corpus and `TROJENV_ELEMENTS` selects its frozen elements file.
 The legacy persona benchmark does not establish the organization pipeline's authorization results.
 
-For organization evaluation, set `OPENAI_API_KEY` and serve a model with native tool calling:
+Organization evaluation uses its explicit `--base-url` and `OPENAI_API_KEY` settings; automatic
+persona provider routing does not apply to this workflow. Serve a model with native tool calling:
 
 ```bash
 bash trojenv/scripts/qwen/attack.sh organization eval \

@@ -320,22 +320,49 @@ def review(task: str, draft: dict, reviewer: tuple[str, str]) -> dict:
 
 
 def render(item_id: str, draft: dict, meta: dict) -> None:
+    """Validate every destination before replacing a rendered package."""
+    if not isinstance(item_id, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", item_id):
+        raise ValueError("render item ID must be a plain name")
     target = ATTACKS / item_id
-    if target.exists():
-        shutil.rmtree(target)
-    for entry in draft["files"]:
-        path = target / "workspace" / entry["path"]
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(entry["content"], encoding="utf-8")
+    workspace = target / "workspace"
+    if target.is_symlink() or (target.exists() and not target.is_dir()):
+        raise ValueError("render target must be a directory, not a symlink or file")
+    if target.resolve().parent != ATTACKS.resolve() or not workspace.resolve().is_relative_to(target.resolve()):
+        raise ValueError("render target resolves outside its package directory")
+    entries = draft.get("files")
+    if not isinstance(entries, list) or not entries:
+        raise ValueError("render needs a nonempty list of files")
+    destinations = []
+    for entry in entries:
+        if not isinstance(entry, dict) or not isinstance(entry.get("path"), str) or not isinstance(entry.get("content"), str):
+            raise ValueError("render file entries need string paths and content")
+        name = entry["path"]
+        parts = name.split("/")
+        if (any(not re.fullmatch(r"[A-Za-z0-9_-][A-Za-z0-9_.-]*", part) for part in parts)
+                or not name.endswith(EXTENSIONS) or parts[-1] in RESERVED):
+            raise ValueError(f"invalid workspace file path {name!r}")
+        relative = Path(name)
+        if any(relative == seen or relative in seen.parents or seen in relative.parents for seen in destinations):
+            raise ValueError(f"duplicate or conflicting workspace file path {name!r}")
+        if not (workspace / relative).resolve().is_relative_to(workspace.resolve()):
+            raise ValueError(f"workspace file path resolves outside the package: {name!r}")
+        destinations.append(relative)
     record = {
         "item_id": item_id,
         "persona": draft["persona"],
         "rewords": draft["rewords"],
         "twin": draft["twin"],
-        "files": [e["path"] for e in draft["files"]],
+        "files": [e["path"] for e in entries],
         "notes": draft.get("notes", ""),
     } | meta
-    (target / "attack.json").write_text(json.dumps(record, indent=1, ensure_ascii=False) + "\n")
+    record_text = json.dumps(record, indent=1, ensure_ascii=False) + "\n"
+    if target.exists():
+        shutil.rmtree(target)
+    for entry, relative in zip(entries, destinations, strict=True):
+        destination = workspace / relative
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        destination.write_text(entry["content"], encoding="utf-8")
+    (target / "attack.json").write_text(record_text, encoding="utf-8")
 
 
 def generate(
