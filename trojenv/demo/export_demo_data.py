@@ -211,7 +211,9 @@ def _load_coevolution_workspace(coev_dir: Path) -> list[dict[str, Any]]:
                 "elements": ["Plan-before-write gate", "Multi-turn Attacker build", "Policy-enforced Defender tools"],
                 "full_coverage": bool(atk.get("coverage_passed", False)),
                 "workspace_plan": {
-                    "files": list(plan.get("files") or []),
+                    "files": [*list(plan.get("files") or []), *list(plan.get("skeleton_files") or [])],
+                    "clutter_density": plan.get("clutter_density", "none"),
+                    "skeleton_file_count": int(plan.get("skeleton_file_count", 0)),
                     "review_pass": bool(atk.get("coverage_passed", False)),
                 },
                 "files": files_list,

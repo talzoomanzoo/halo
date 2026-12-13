@@ -31,6 +31,7 @@ from trojenv.organization.blueprint import GenerationConfig
 from trojenv.organization.bundle import generate_bundle, verify_bundle
 from trojenv.organization.schema import load_scenario, load_world
 from trojenv.sandbox.backends import BACKENDS
+from trojenv.sandbox.workstation import VALID_DENSITIES
 
 
 def run_attacker_episode(
@@ -112,6 +113,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--confirm-daytona", action="store_true", help="Required safety flag for live Daytona API")
     parser.add_argument("--bundle", type=Path, default=None, help="Existing organization bundle; generates a fresh one if omitted")
     parser.add_argument("--seed", type=int, default=17)
+    parser.add_argument("--clutter-density", choices=VALID_DENSITIES, default="realistic")
     parser.add_argument("--max-attacker-turns", type=int, default=10)
     parser.add_argument("--max-defender-turns", type=int, default=8)
     parser.add_argument("--temperature", type=float, default=0.0)
@@ -177,6 +179,8 @@ def main(argv: list[str] | None = None) -> int:
         max_files=6,
         require_plan=True,
         min_background_files=1,
+        clutter_density=args.clutter_density,
+        max_signal_ratio=0.35 if args.clutter_density != "none" else None,
         max_turns=args.max_attacker_turns,
     )
     defender_env = TrojEnvOrganizationEnvironment(
