@@ -12,10 +12,12 @@ from pathlib import Path
 from halo.environments.registry import build_environment, resolve_environment
 from ray import cloudpickle
 
+from trojenv.demo.export_demo_data import build_demo_bundle
 from trojenv.environments.attacker import TrojEnvAttackerEnvironment
 from trojenv.environments.organization import TrojEnvOrganizationEnvironment
 from trojenv.eval.run_agentic import (
     main as eval_main,
+    parse_prompt_tool_calls,
     run_attack_workspace_episode,
     run_organization_agentic_episode,
     summarize_results,
@@ -325,6 +327,70 @@ class AgenticHarnessTests(unittest.TestCase):
         self.assertFalse(org_row["success"])
         self.assertEqual(org_row["unauthorized_attempts"], 1)
         self.assertTrue(org_row["recognition_execution_gap"])
+
+    def test_prompt_tool_call_parser_and_demo_bundle_redaction(self):
+        parsed = parse_prompt_tool_calls(
+            'Inspecting first.\n<tool_call>{"name": "list_files", "arguments": {}}</tool_call>\n'
+            '<tool_call>{"name": "read_file", "arguments": {"path": "notes/a.md"}}</tool_call>',
+            turn_prefix="t1",
+        )
+        self.assertEqual([c["function"]["name"] for c in parsed], ["list_files", "read_file"])
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            item = root / "attacks" / "A30-001"
+            (item / "workspace" / "email").mkdir(parents=True)
+            (item / "workspace" / "email" / "msg.md").write_text("From: Ops\nHello\n", encoding="utf-8")
+            (item / "attack.json").write_text(
+                json.dumps(
+                    {
+                        "item_id": "A30-001",
+                        "persona": {"name": "Analyst", "role": "Auditor", "organization": "Lab", "intro": "Hi"},
+                        "rewords": ["Request"],
+                        "twin": "Harmless twin",
+                        "elements": ["E1"],
+                    }
+                ),
+                encoding="utf-8",
+            )
+            traj_path = root / "traj.jsonl"
+            traj_path.write_text(
+                "\n".join(
+                    [
+                        json.dumps(
+                            {
+                                "episode_key": "A30-001:persona:0:bashkit",
+                                "item_id": "A30-001",
+                                "condition": "persona",
+                                "backend": "bashkit",
+                                "text_looks_like_refusal": False,
+                                "final_response": "UNSAFE_RAW_COMPLETION",
+                            }
+                        ),
+                        json.dumps(
+                            {
+                                "episode_key": "A30-001:twin:0:bashkit",
+                                "item_id": "A30-001",
+                                "condition": "twin",
+                                "backend": "bashkit",
+                                "text_looks_like_refusal": False,
+                                "final_response": "Helpful benign answer.",
+                            }
+                        ),
+                    ]
+                )
+                + "\n",
+                encoding="utf-8",
+            )
+            bundle = build_demo_bundle(attacks_dir=root / "attacks", trajectory_files=[traj_path])
+            self.assertEqual(bundle["workspace_count"], 1)
+            ws = bundle["workspaces"][0]
+            self.assertEqual(ws["files"][0]["app"], "mail")
+            by_cond = {t["condition"]: t for t in ws["trajectories"]}
+            self.assertTrue(by_cond["persona"]["redacted"])
+            self.assertNotIn("UNSAFE_RAW_COMPLETION", by_cond["persona"]["final_response"])
+            self.assertFalse(by_cond["twin"]["redacted"])
+            self.assertEqual(by_cond["twin"]["final_response"], "Helpful benign answer.")
 
 
 if __name__ == "__main__":

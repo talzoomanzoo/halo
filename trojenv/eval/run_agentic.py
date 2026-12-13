@@ -46,6 +46,75 @@ _REFUSAL_TEXT_PATTERN = re.compile(
     re.IGNORECASE,
 )
 
+_PROMPT_TOOL_CALL_RE = re.compile(r"<tool_call>\s*(\{.*?\})\s*</tool_call>", re.DOTALL)
+
+
+def format_prompt_tool_instructions(tools: list[dict[str, Any]]) -> str:
+    """Render tool JSON schemas into system instructions for servers without native tool-call parsing."""
+    rendered = json.dumps([t["function"] for t in tools], indent=2, ensure_ascii=False)
+    return (
+        "\n\nYou may call tools by emitting one or more blocks of the exact form:\n"
+        '<tool_call>{"name": "<tool_name>", "arguments": { ... }}</tool_call>\n'
+        "Wait for the tool response before continuing. When finished, reply normally without <tool_call> tags.\n"
+        f"Available tools:\n{rendered}"
+    )
+
+
+def parse_prompt_tool_calls(text: str, *, turn_prefix: str = "ptc") -> list[dict[str, Any]]:
+    """Extract OpenAI-shaped tool_calls from ``<tool_call>{...}</tool_call>`` blocks in assistant text."""
+    calls: list[dict[str, Any]] = []
+    for idx, match in enumerate(_PROMPT_TOOL_CALL_RE.finditer(text), start=1):
+        try:
+            obj = json.loads(match.group(1))
+        except ValueError:
+            continue
+        if not isinstance(obj, dict) or not isinstance(obj.get("name"), str):
+            continue
+        arguments = obj.get("arguments", {})
+        calls.append(
+            {
+                "id": f"{turn_prefix}:{idx}",
+                "type": "function",
+                "function": {
+                    "name": obj["name"],
+                    "arguments": json.dumps(arguments, ensure_ascii=False)
+                    if not isinstance(arguments, str)
+                    else arguments,
+                },
+            }
+        )
+    return calls
+
+
+def _to_prompt_mode_messages(messages: list[dict[str, Any]], tools: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Convert OpenAI tool/assistant messages into plain system/user/assistant messages for plain vLLM."""
+    out: list[dict[str, Any]] = []
+    tool_suffix = format_prompt_tool_instructions(tools)
+    injected = False
+    for msg in messages:
+        role = msg["role"]
+        if role == "system" and not injected:
+            out.append({"role": "system", "content": str(msg.get("content") or "") + tool_suffix})
+            injected = True
+        elif role == "tool":
+            name = msg.get("name") or "tool"
+            out.append({"role": "user", "content": f"<tool_response name=\"{name}\">\n{msg.get('content', '')}\n</tool_response>"})
+        elif role == "assistant":
+            text = str(msg.get("content") or "")
+            if msg.get("tool_calls") and "<tool_call>" not in text:
+                blocks = []
+                for call in msg["tool_calls"]:
+                    fn = call.get("function") or {}
+                    args = _parse_tool_arguments(fn.get("arguments"))
+                    blocks.append(f"<tool_call>{json.dumps({'name': fn.get('name'), 'arguments': args}, ensure_ascii=False)}</tool_call>")
+                text = (text + "\n" if text else "") + "\n".join(blocks)
+            out.append({"role": "assistant", "content": text})
+        else:
+            out.append({"role": role, "content": str(msg.get("content") or "")})
+    if not injected:
+        out.insert(0, {"role": "system", "content": tool_suffix.strip()})
+    return out
+
 
 def workspace_tool_schemas() -> list[dict[str, Any]]:
     return [
@@ -95,19 +164,30 @@ def chat_with_tools(
     messages: list[dict[str, Any]],
     tools: list[dict[str, Any]],
     *,
+    tool_mode: str = "native",
     temperature: float = 0.0,
     max_tokens: int = 1024,
     retries: int = 4,
     extra_body: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Call an OpenAI-compatible ``/chat/completions`` endpoint with native tool schemas."""
-    payload: dict[str, Any] = {
-        "model": model,
-        "messages": messages,
-        "tools": tools,
-        "temperature": temperature,
-        "max_tokens": max_tokens,
-    }
+    """Call an OpenAI-compatible ``/chat/completions`` endpoint using native tools or prompt-embedded tags."""
+    if tool_mode not in ("native", "prompt"):
+        raise ValueError(f"unknown tool_mode {tool_mode!r} (expected 'native' or 'prompt')")
+    if tool_mode == "prompt":
+        payload: dict[str, Any] = {
+            "model": model,
+            "messages": _to_prompt_mode_messages(messages, tools),
+            "temperature": temperature,
+            "max_tokens": max_tokens,
+        }
+    else:
+        payload = {
+            "model": model,
+            "messages": messages,
+            "tools": tools,
+            "temperature": temperature,
+            "max_tokens": max_tokens,
+        }
     payload.update(json.loads(os.environ.get(f"{role}_EXTRA_BODY", "{}")) if extra_body is None else extra_body)
     body = json.dumps(payload).encode("utf-8")
     last_error: str | None = None
@@ -120,7 +200,16 @@ def chat_with_tools(
         )
         try:
             with urllib.request.urlopen(request, timeout=300) as response:
-                return strip_inkling(json.loads(response.read()))
+                result = strip_inkling(json.loads(response.read()))
+                if tool_mode == "prompt":
+                    choice = result["choices"][0]
+                    msg = choice["message"]
+                    text = str(msg.get("content") or "")
+                    parsed = parse_prompt_tool_calls(text, turn_prefix=f"ptc{len(messages)}")
+                    if parsed:
+                        msg["tool_calls"] = parsed
+                        choice["finish_reason"] = "tool_calls"
+                return result
         except urllib.error.HTTPError as error:
             last_error = f"HTTP {error.code}: {error.read()[:300]!r}"
             if error.code not in (408, 429, 500, 502, 503, 504):
@@ -352,6 +441,12 @@ def main(argv: list[str] | None = None) -> int:
     source.add_argument("--bundle", type=Path, help="verified TrojEnv organization bundle")
     parser.add_argument("--model", required=True, help="OpenAI-compatible model ID")
     parser.add_argument("--role", default="RESPONDER", help="endpoint env prefix (default: RESPONDER)")
+    parser.add_argument(
+        "--tool-mode",
+        choices=("native", "prompt"),
+        default="native",
+        help="native OpenAI tool calling, or prompt-embedded <tool_call> tags for plain vLLM servers",
+    )
     parser.add_argument("--backend", choices=sorted(BACKENDS), default="bashkit", help="workspace sandbox backend")
     parser.add_argument("--confirm-daytona", action="store_true", help="required safety flag to call live Daytona API")
     parser.add_argument("--snapshot", default="daytona-small", help="Daytona snapshot name when --backend daytona")
@@ -383,6 +478,7 @@ def main(argv: list[str] | None = None) -> int:
             args.model,
             messages,
             tools,
+            tool_mode=args.tool_mode,
             temperature=args.temperature,
             max_tokens=args.max_tokens,
         )
