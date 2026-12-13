@@ -371,10 +371,9 @@ class BundleTest(unittest.TestCase):
         generate_bundle(config(), self.output)
         path = self.output / "generation.json"
         text = path.read_text(encoding="utf-8")
-        self.assertIn('"generator_version":1', text)
-        path.write_text(
-            text.replace('"generator_version":1', '"generator_version":1,"generator_version":1', 1), encoding="utf-8"
-        )
+        version_field = f'"generator_version":{json.loads(text)["generator_version"]}'
+        self.assertIn(version_field, text)
+        path.write_text(text.replace(version_field, f"{version_field},{version_field}", 1), encoding="utf-8")
         with self.assertRaisesRegex(ValueError, "duplicate"):
             verify_bundle(self.output)
         replay_output = Path(self.directory.name) / "replay"

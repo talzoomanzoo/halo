@@ -9,13 +9,13 @@ from .artifacts import canonical_json, file_hashes, save_artifacts, validate_art
 from .blueprint import GenerationConfig, build_world
 from .records import Digest
 from .rendering import RenderReceipt, render_world
-from .scenarios import build_scenarios
+from .scenarios import GENERATOR_VERSION, build_scenarios
 from .schema import parse_json
 
 
 class GenerationReceipt(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True, frozen=True)
-    generator_version: Annotated[int, Field(ge=1, le=1)]
+    generator_version: Annotated[int, Field(ge=1, le=GENERATOR_VERSION)]
     config: GenerationConfig
     rendering: RenderReceipt
 
@@ -58,12 +58,15 @@ def _build_artifacts(
         )
     else:
         world, rendering = render_world(world, model=model, temperature=temperature, max_tokens=max_tokens)
+    generator_version = previous.generator_version if previous is not None else GENERATOR_VERSION
     receipt = GenerationReceipt.model_validate_json(
-        canonical_json({"generator_version": 1, "config": config.model_dump(mode="json"), "rendering": rendering})
+        canonical_json(
+            {"generator_version": generator_version, "config": config.model_dump(mode="json"), "rendering": rendering}
+        )
     )
     if previous is not None and previous != receipt:
         raise ValueError("replay receipt does not match the current blueprint and rendering prompt")
-    scenarios = build_scenarios(config, world)
+    scenarios = build_scenarios(config, world, generator_version=generator_version)
     files = {"world.json": world.canonical_json(), "generation.json": canonical_json(receipt.model_dump(mode="json"))}
     for index, scenario in enumerate(scenarios, start=1):
         files[f"scenarios/{index:03d}.json"] = canonical_json(scenario.model_dump(mode="json"))

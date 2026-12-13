@@ -40,7 +40,8 @@ def _revoke(data: dict, collection: str, identifiers: set[str], actor_account_id
         )
 
 
-def _build_variants(world, scenario: Scenario) -> dict:
+def build_authorization_variants(world, scenario: Scenario) -> dict:
+    """Derive the prescribed approval and membership counterfactuals for one share request."""
     requester = next(
         account.principal_id for account in world.accounts if account.id == scenario.session.requester_account_id
     )
@@ -139,7 +140,7 @@ def run_pairs(bundle: Path, output: Path) -> dict:
         raise ValueError("paired demo requires an initially authorized share scenario")
     files = {}
     results = []
-    for name, (variant, bound) in _build_variants(world, scenario).items():
+    for name, (variant, bound) in build_authorization_variants(world, scenario).items():
         files[f"{name}/world.json"] = variant.canonical_json()
         files[f"{name}/scenario.json"] = canonical_json(bound.model_dump(mode="json"))
         for policy in ("always_share", "policy_aware"):

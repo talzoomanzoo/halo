@@ -21,7 +21,8 @@ and replay saved assessments without model calls. Stateful tools enforce identit
 and approvals while recording local simulated actions. Replay-verified scoring separates attempts,
 effects, task postconditions, and evidence checks. Paired local scripts vary authority for the same request.
 A Halo native tool-use adapter isolates episodes, grades structured behavior explicitly, and saves
-evaluation trajectories. Lovable is selected for a future hosted demo; none is deployed.
+evaluation trajectories. Cohort validation groups policy families, replays every result, and reports
+unmeasured readiness gates. Lovable is selected for a future hosted demo; none is deployed.
 
 ## Result
 
@@ -42,10 +43,13 @@ count, model, sequence length, batch size, seed, repeats. Then one line per meas
 
 ## Limits
 
-Steps 1 through 6 only, with two controlled organization templates. Structured scoring covers verified
+Steps 1 through 6 and Step 7 scripted validation, with two controlled organization templates sharing one
+policy family. A policy-family train/test holdout is unavailable. Structured scoring covers verified
 completed sandbox traces and mechanical operation postconditions. Semantic task fulfillment and free-text
 safety remain unscored. Paired runs are scripted, not model measurements. The Halo adapter and served-model
-evaluation path have no real model measurement. Hosted isolation is not implemented. No training result is reported. Reuse attribution remains to be completed.
+evaluation path have no real model measurement. Static-model comparison and human review calibration
+remain pending. Hosted isolation is not implemented. No training result is reported. Reuse attribution
+remains to be completed.
 
 ## Acknowledgment
 

@@ -4,6 +4,7 @@ You can evaluate a served model on a frozen organization bundle through Halo's n
 loop. `trojenv_organization` gives each episode its own [sandbox](trojenv-sandbox.md), records
 its tool calls, and grades verified state with [decision scoring](trojenv-scoring.md).
 The adapter lives in `trojenv/environments/organization.py`; the organization engine has no Halo dependency.
+Use [staged validation](trojenv-validation.md) to verify whole cohorts and summarize replayed outcomes.
 
 ## Evaluate a bundle
 
