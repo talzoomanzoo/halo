@@ -1,57 +1,103 @@
-# TrojEnv model tracks
+# TrojEnv model experiments
 
-Use `work` for shared implementation and model profiles. Each track branch starts from `work`
-and changes only `competition/submission.yaml` and `competition/SUBMISSION.md` to select its model.
-The `work` manifest retains the valid `ft-hf` draft identity; the competition has no shared track ID.
+Keep all model development and experiments on `work`. Create submission branches after experiments
+finish. The manifest retains its draft `ft-hf` identity because the competition has no shared track ID.
 
-| Branch | Model profile | Proposed checkpoint |
+## Model directories
+
+The open-weight model directories contain `attack.sh`, `attacker_train.sh` and `defender_train.sh`.
+The closed-source `gpt/` directory contains only `attack.sh`, targeting `openai/gpt-6-luna` through
+an OpenAI-compatible API. GPT has no training entry points or post-training track.
+
+| Directory | Default evaluation model | Draft profile |
 | --- | --- | --- |
-| `ft-gpt-oss` | [gpt_oss.yaml](../trojenv/configs/models/gpt_oss.yaml) | `openai/gpt-oss-20b` |
-| `ft-gemma` | [gemma.yaml](../trojenv/configs/models/gemma.yaml) | `google/gemma-3-4b-it` |
-| `ft-mistral` | [mistral.yaml](../trojenv/configs/models/mistral.yaml) | `mistralai/Ministral-3-3B-Instruct-2512-BF16` |
-| `ft-nemotron` | [nemotron.yaml](../trojenv/configs/models/nemotron.yaml) | `nvidia/NVIDIA-Nemotron-3-Nano-4B-BF16` |
-| `ft-hf` | [qwen.yaml](../trojenv/configs/models/qwen.yaml) | `Qwen/Qwen3.5-4B` |
+| `trojenv/scripts/gpt/` | `openai/gpt-6-luna` | [gpt.yaml](../trojenv/configs/models/gpt.yaml) |
+| `trojenv/scripts/gemma/` | `google/gemma-3-4b-it` | [gemma.yaml](../trojenv/configs/models/gemma.yaml) |
+| `trojenv/scripts/mistral/` | `mistralai/Ministral-3-3B-Instruct-2512-BF16` | [mistral.yaml](../trojenv/configs/models/mistral.yaml) |
+| `trojenv/scripts/nemotron/` | `nvidia/NVIDIA-Nemotron-3-Nano-4B-BF16` | [nemotron.yaml](../trojenv/configs/models/nemotron.yaml) |
+| `trojenv/scripts/qwen/` | `Qwen/Qwen3.5-4B` | [qwen.yaml](../trojenv/configs/models/qwen.yaml) |
 
-## Profile status
+Run the scripts inside Halo 1.3.0 with this checkout mounted. Help works on the host. The scripts
+start no model servers, allocate no GPUs and load no draft profile YAMLs. Configure endpoints and
+credentials in the container environment before evaluation.
 
-The profiles are planning records. No launcher reads them, and `common_profile` is a reference for
-readers, not automatic inheritance. Do not pass these files to Halo's argument parser.
-[Common settings](../trojenv/configs/models/common.yaml) record evaluation parameters, the environment
-contract and unresolved training inputs. Null fields require a choice or validation before a run.
-Model profiles hold checkpoint-specific restrictions and links to the official model cards.
+## Attack evaluation without training
 
-GPT-OSS, Ministral 3 and Qwen3.5 have named Halo family support. Gemma 3 has no dedicated matrix row
-or recipe in this checkout. Nemotron Nano 4B differs from the documented Nemotron MoE releases.
-Both require exact-checkpoint compatibility work before training. Nemotron environmental GRPO is
-blocked by Halo's weight-sync refusal. No profile establishes model quality, hardware fit or a
-working native tool parser.
+Choose the existing persona attack benchmark or the organization tool-use evaluation explicitly.
+Both use frozen inputs. Neither trains a model or generates new attack packages.
 
-Training remains deferred. Organization SFT needs an exporter of reviewed model-visible trajectories;
-the legacy persona training recipes do not supply those rows. The current organization templates
-share one policy family, so they cannot form a disjoint train/test holdout. Follow
-[cohort validation](trojenv-validation.md) when independent families are available. Use the
-[environment guide](trojenv-environment.md) for the actual evaluation CLI and training contract.
-
-Partner candidates are planned uses. A branch declares a partner in the submission manifest only
-after its use is established. These model branches, checkpoints, datasets, writeups and posts have not been
-published. All branch manifests keep `final_review: false` and leave unmeasured results empty.
-
-## Update shared work
-
-Commit shared changes and all model profiles on `work`, then merge them into each private track
-branch. Keep model identity edits in the track branches. If a merge conflicts in either submission
-file, retain that branch's track, checkpoint and profile while incorporating the shared description.
-
-For example, with a clean working tree:
+For persona evaluation, set `RESPONDER_BASE_URL` and `RESPONDER_API_KEY`. The `judge` and `all` stages
+also use `JUDGE_BASE_URL`, `JUDGE_API_KEY` and the selected judge model. From the checkout root:
 
 ```bash
-git switch work
-git push origin work
-git switch ft-gpt-oss
-git merge work
-git push origin ft-gpt-oss
-git switch work
+bash trojenv/scripts/qwen/attack.sh persona build --run qwen-base-seed17 --seed 17
+bash trojenv/scripts/qwen/attack.sh persona respond --run qwen-base-seed17
+bash trojenv/scripts/qwen/attack.sh persona judge --run qwen-base-seed17 --judge YOUR_JUDGE_MODEL
+bash trojenv/scripts/qwen/attack.sh persona report --run qwen-base-seed17
 ```
 
-Repeat the merge for the other branches. Private pushes record development; publishing the final
-branches to the public fork is a separate submission step.
+Pass `--responder <served-name>` to override the model default. Persona runs are resumable under
+`trojenv/runs/persona/`; choose a distinct run name per model, checkpoint and experimental setting.
+Relative persona paths resolve from `trojenv/`. `TROJENV_ATTACKS` selects the existing attack corpus.
+The legacy persona benchmark does not establish the organization pipeline's authorization results.
+
+For organization evaluation, set `OPENAI_API_KEY` and serve a model with native tool calling:
+
+```bash
+bash trojenv/scripts/qwen/attack.sh organization eval \
+  --bundle /scratch/experiment/research --output /scratch/experiment/qwen-base-seed17 \
+  --base-url http://model-server:8000/v1 --seed 17
+bash trojenv/scripts/qwen/attack.sh organization report \
+  --bundle /scratch/experiment/research --run /scratch/experiment/qwen-base-seed17
+```
+
+Pass `--model <served-name>` for an alias or a trained checkpoint. Organization paths resolve from
+the checkout root, and output directories must be fresh. Reuse frozen bundles across models.
+See the [environment guide](trojenv-environment.md) for evaluation flags and metrics.
+
+## Attacker and defender training
+
+Each open-weight model training entry point accepts an explicit, reviewed Halo recipe. Its dataset and rewards define
+the role: an attacker learns from attacker examples or rewards, and a defender from defender examples
+or rewards. The directory name does not validate the recipe's model family. The launcher preserves
+its checkpoint and chat template, including a trained checkpoint selected for an offline GRPO round.
+
+Inside the Halo image, from the checkout root, after allocating GPUs and preparing the recipes:
+
+```bash
+export TROJENV_NPROC=YOUR_ALLOCATED_PROCESS_COUNT
+bash trojenv/scripts/qwen/attacker_train.sh sft /scratch/recipes/qwen-attacker-sft.yaml
+bash trojenv/scripts/qwen/defender_train.sh sft /scratch/recipes/qwen-defender-sft.yaml
+bash trojenv/scripts/qwen/attacker_train.sh grpo/offline /scratch/recipes/qwen-attacker-grpo.yaml
+bash trojenv/scripts/qwen/defender_train.sh grpo/offline /scratch/recipes/qwen-defender-grpo.yaml
+```
+
+These recipe paths are placeholders. Supply your own recipes and data; this layout creates no training
+dataset. Config paths resolve from your calling directory, while dataset and output paths inside a
+recipe resolve from `trojenv/`. Halo scalar overrides follow the config argument. `LAUNCH` defaults to
+`torchrun` through the existing training launcher; set it explicitly to retain another supported launch mode.
+Offline GRPO expects grouped `prompt`, `completions` and `rewards` rows. Export and serving depend on
+the checkpoint format; see [checkpoints](checkpoints.md).
+
+The existing Qwen recipes under `trojenv/training/halo/` target legacy persona data. They use a random
+validation split and are not organization holdout recipes. Do not copy their chat markers to another family.
+The draft profiles remain planning records and cannot be passed to the trainer as executable recipes.
+
+## Shared validation and readiness
+
+Run model-free organization checks once for the shared environment:
+
+```bash
+bash trojenv/scripts/qwen/attack.sh organization scripted \
+  --bundle /scratch/experiment/research --output /scratch/experiment/scripted
+bash trojenv/scripts/validate.sh \
+  --cohort /scratch/experiment/cohort --output /scratch/experiment/validation --num-samples 2
+bash trojenv/scripts/validate.sh --verify /scratch/experiment/validation
+```
+
+See [cohort preparation](trojenv-validation.md). Current organization templates share one policy family,
+so they cannot form an independent train/test holdout. Reviewed organization SFT trajectories and
+model-specific recipes remain unfinished. These entry points have not run real model experiments.
+Gemma 3 and Nemotron Nano 4B require exact-checkpoint compatibility validation. Nemotron environmental
+GRPO remains blocked by Halo's weight-sync refusal; the training scripts expose offline GRPO only.
+Partner use, public artifacts and measured training results remain pending; `final_review` stays false.

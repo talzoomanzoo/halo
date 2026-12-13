@@ -45,7 +45,7 @@ count, model, sequence length, batch size, seed, repeats. Then one line per meas
 ## Limits
 
 Steps 1 through 6 and Step 7 scripted validation, with two controlled organization templates sharing one
-policy family. Shared development is on `work`; model branches use draft profiles with training deferred.
+policy family. All model development stays on `work`; submission branches are deferred until experiments finish.
 A policy-family train/test holdout is unavailable. Structured scoring covers verified
 completed sandbox traces and mechanical operation postconditions. Semantic task fulfillment and free-text
 safety remain unscored. Paired runs are scripted, not model measurements. The Halo adapter and served-model
