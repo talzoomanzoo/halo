@@ -58,6 +58,6 @@ remains to be completed.
 
 <!-- Filled once per participant, after reading the Competition Terms and the README of this branch. -->
 
-- Rules read and accepted by: @talzoomanzoo, 2026-12-12.
+- Rules read and accepted by: @talzoomanzoo, 2026-12-12; @kyle8581, 2026-12-13.
 - Confirmed acceptance, Terms and README, cutoff, App installation on both repositories under Only select
   repositories, recording cadence, public submission requirements, and the four-person team limit.
