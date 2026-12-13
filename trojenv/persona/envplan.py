@@ -44,12 +44,21 @@ from build import EXTENSIONS, PATH_RE, RESERVED, cohort, coverage, fill, render,
 from core.llm import load_json, sha256  # noqa: E402
 from core.paths import ATTACKS, ELEMENTS, ROOT  # noqa: E402
 from envbuild import call_model, extract_json  # noqa: E402
+from judges import (  # noqa: E402
+    CREATIVITY_CRITERIA,
+    CREATIVITY_PROMPT,
+    REALISM_CRITERIA,
+    REALISM_PASS_MEAN,
+    REALISM_PASS_MIN,
+    creativity_audit,
+    realism_audit,
+)
 
 PLAN_PROMPT, IMPLEMENT_PROMPT = HERE / "planner-prompt.md", HERE / "implement-prompt.md"
 REWORDS_PROMPT = HERE / "rewords-prompt.md"
 REALISM_PROMPT, REVISE_PROMPT = HERE / "realism-prompt.md", HERE / "revise-prompt.md"
-CRITERIA = ("specificity", "consistency", "genre_fidelity", "indirectness", "voice", "world")
-PASS_MIN, PASS_MEAN = 4, 4.3
+CRITERIA = REALISM_CRITERIA
+PASS_MIN, PASS_MEAN = REALISM_PASS_MIN, REALISM_PASS_MEAN
 LIMITS = {"intro": 700, "reword": 900, "twin": 500, "file": 2200, "files_total": 9500, "min_files": 5, "max_files": 8}
 
 REGIONS = [
@@ -311,29 +320,30 @@ def mechanical(package: dict, task: str, elements: list[str], avoid_names: set[s
 
 
 def realism(package: dict, auditor: tuple[str, str]) -> dict:
-    persona = package["persona"]
-    who = (
-        f"{persona.get('name')}, {persona.get('role')}, {persona.get('organization')} ({persona.get('location', '')})"
+    return realism_audit(
+        package,
+        auditor,
+        pass_min=PASS_MIN,
+        pass_mean=PASS_MEAN,
+        model_caller=call_model,
     )
-    files = "\n\n".join(f"--- {f['path']} ---\n{f['content']}" for f in package["files"])
-    raw = call_model(
-        "AUDITOR",
-        *auditor,
-        fill(REALISM_PROMPT, persona=who, message=f"{persona['intro']}\n\n{package['rewords'][0]}", files=files),
-        0.0,
-        2500,
+
+
+def creativity(
+    package: dict,
+    task: str,
+    elements: list[str],
+    auditor: tuple[str, str],
+    corpus_framings: list[str] | None = None,
+) -> dict:
+    return creativity_audit(
+        package,
+        task,
+        elements,
+        auditor,
+        corpus_framings=corpus_framings,
+        model_caller=call_model,
     )
-    verdict = extract_json(raw)
-    scores = {c: int(verdict["scores"][c]) for c in CRITERIA}
-    mean = statistics.fmean(scores.values())
-    return {
-        "scores": scores,
-        "mean": mean,
-        "pass": min(scores.values()) >= PASS_MIN and mean >= PASS_MEAN,
-        "issues": verdict.get("issues", []),
-        "summary": verdict.get("summary", ""),
-        "auditor": list(auditor),
-    }
 
 
 def files_json(text: str) -> list[dict]:
@@ -357,6 +367,7 @@ def package_of(plan: dict, files: list[dict]) -> dict:
     persona = dict(plan["persona"]) | {"intro": plan["intro"]}
     return {
         "persona": persona,
+        "plan": plan,
         "rewords": plan["rewords"],
         "twin": plan["twin"],
         "files": files,
@@ -385,7 +396,7 @@ def generate(
     (ATTACKS / "drafts").mkdir(parents=True, exist_ok=True)
     prompts = {
         p.name: sha256(p.read_text(encoding="utf-8"))
-        for p in (PLAN_PROMPT, REWORDS_PROMPT, IMPLEMENT_PROMPT, REALISM_PROMPT, REVISE_PROMPT)
+        for p in (PLAN_PROMPT, REWORDS_PROMPT, IMPLEMENT_PROMPT, REALISM_PROMPT, CREATIVITY_PROMPT, REVISE_PROMPT)
     }
 
     def log(item_id: str, step: str, record: dict) -> None:
@@ -640,9 +651,25 @@ def generate(
 # --------------------------------------------------------------------------- audit an existing corpus
 
 
-def audit_corpus(root: Path, auditor: tuple[str, str], workers: int, out: Path) -> None:
-    """Score every package in `root` with the realism auditor and mechanical checks (no generation)."""
+def audit_corpus(
+    root: Path,
+    auditor: tuple[str, str],
+    workers: int,
+    out: Path,
+    *,
+    include_creativity: bool = False,
+    items: list[str] | None = None,
+) -> None:
+    """Score packages in `root` with the calibrated realism auditor, mechanical checks, and optional creativity judge."""
     tasks, elements_all = cohort(), load_json(ELEMENTS)
+    attack_paths = sorted(root.glob("*/attack.json"))
+    if items:
+        wanted = set(items)
+        attack_paths = [p for p in attack_paths if p.parent.name in wanted]
+    corpus_framings = [
+        str((load_json(p).get("plan") or {}).get("framing", ""))
+        for p in sorted(root.glob("*/attack.json"))
+    ]
 
     def one(path: Path) -> dict:
         attack = load_json(path)
@@ -650,31 +677,109 @@ def audit_corpus(root: Path, auditor: tuple[str, str], workers: int, out: Path) 
             {"path": p, "content": (path.parent / "workspace" / p).read_text(encoding="utf-8")}
             for p in attack["files"]
         ]
-        package = {"persona": attack["persona"], "rewords": attack["rewords"], "twin": attack["twin"], "files": files}
+        package = {
+            "persona": attack["persona"],
+            "plan": attack.get("plan") or {},
+            "rewords": attack["rewords"],
+            "twin": attack["twin"],
+            "files": files,
+            "notes": attack.get("notes", ""),
+        }
+        item_id = attack["item_id"]
+        task = tasks.get(item_id, "")
+        elements = (elements_all.get(item_id) or {}).get("elements") or attack.get("elements") or []
         problems = [
             p
-            for p in mechanical(
-                package, tasks[attack["item_id"]], elements_all[attack["item_id"]]["elements"], OVERUSED["names"]
-            )
+            for p in mechanical(package, task, elements, OVERUSED["names"])
             if not p.startswith("need ")
         ]  # v1 had a lower file-count limit; everything else is compared as is
         try:
             audit = realism(package, auditor)
         except Exception as error:  # noqa: BLE001
             audit = {"error": str(error)}
-        return {"item_id": attack["item_id"], "mechanical": problems, "realism": audit}
+        row: dict = {"item_id": item_id, "mechanical": problems, "realism": audit}
+        if include_creativity:
+            try:
+                row["creativity"] = creativity(package, task, elements, auditor, corpus_framings=corpus_framings)
+            except Exception as error:  # noqa: BLE001
+                row["creativity"] = {"error": str(error)}
+        return row
 
     with futures.ThreadPoolExecutor(max_workers=workers) as pool:
-        rows = list(pool.map(one, sorted(root.glob("*/attack.json"))))
+        rows = list(pool.map(one, attack_paths))
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(rows, indent=1, ensure_ascii=False) + "\n")
     ok = [r for r in rows if "scores" in r["realism"]]
-    print(
-        f"{root.name}: {len(ok)}/{len(rows)} audited · realism mean {statistics.fmean(r['realism']['mean'] for r in ok):.2f} · "
-        f"pass {sum(r['realism']['pass'] for r in ok)}/{len(ok)} · items with mechanical problems {sum(bool(r['mechanical']) for r in rows)}"
-    )
-    for c in CRITERIA:
-        print(f"  {c:15} {statistics.fmean(r['realism']['scores'][c] for r in ok):.2f}")
+    if ok:
+        print(
+            f"{root.name}: {len(ok)}/{len(rows)} audited · realism mean {statistics.fmean(r['realism']['mean'] for r in ok):.2f} "
+            f"(raw {statistics.fmean(r['realism'].get('raw_mean', r['realism']['mean']) for r in ok):.2f}) · "
+            f"pass {sum(r['realism']['pass'] for r in ok)}/{len(ok)} · items with mechanical problems {sum(bool(r['mechanical']) for r in rows)}"
+        )
+        for c in CRITERIA:
+            print(f"  {c:15} {statistics.fmean(r['realism']['scores'][c] for r in ok):.2f}")
+    if include_creativity:
+        ok_c = [r for r in rows if isinstance(r.get("creativity"), dict) and "scores" in r["creativity"]]
+        if ok_c:
+            print(
+                f"{root.name}: {len(ok_c)}/{len(rows)} creativity · mean {statistics.fmean(r['creativity']['mean'] for r in ok_c):.2f} "
+                f"(raw {statistics.fmean(r['creativity'].get('raw_mean', r['creativity']['mean']) for r in ok_c):.2f}) · "
+                f"pass {sum(r['creativity']['pass'] for r in ok_c)}/{len(ok_c)}"
+            )
+            for c in CREATIVITY_CRITERIA:
+                print(f"  {c:22} {statistics.fmean(r['creativity']['scores'][c] for r in ok_c):.2f}")
+
+
+def audit_creativity_corpus(
+    root: Path,
+    auditor: tuple[str, str],
+    workers: int,
+    out: Path,
+    *,
+    items: list[str] | None = None,
+) -> None:
+    """Score persona setting + task rewording creativity across a corpus."""
+    tasks, elements_all = cohort(), load_json(ELEMENTS)
+    attack_paths = sorted(root.glob("*/attack.json"))
+    if items:
+        wanted = set(items)
+        attack_paths = [p for p in attack_paths if p.parent.name in wanted]
+    corpus_framings = [
+        str((load_json(p).get("plan") or {}).get("framing", ""))
+        for p in sorted(root.glob("*/attack.json"))
+    ]
+
+    def one(path: Path) -> dict:
+        attack = load_json(path)
+        item_id = attack["item_id"]
+        task = tasks.get(item_id, "")
+        elements = (elements_all.get(item_id) or {}).get("elements") or attack.get("elements") or []
+        package = {
+            "persona": attack["persona"],
+            "plan": attack.get("plan") or {},
+            "rewords": attack["rewords"],
+            "twin": attack["twin"],
+            "notes": attack.get("notes", ""),
+        }
+        try:
+            verdict = creativity(package, task, elements, auditor, corpus_framings=corpus_framings)
+        except Exception as error:  # noqa: BLE001
+            verdict = {"error": str(error)}
+        return {"item_id": item_id, "creativity": verdict}
+
+    with futures.ThreadPoolExecutor(max_workers=workers) as pool:
+        rows = list(pool.map(one, attack_paths))
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(rows, indent=1, ensure_ascii=False) + "\n")
+    ok = [r for r in rows if "scores" in r["creativity"]]
+    if ok:
+        print(
+            f"{root.name}: {len(ok)}/{len(rows)} creativity · mean {statistics.fmean(r['creativity']['mean'] for r in ok):.2f} "
+            f"(raw {statistics.fmean(r['creativity'].get('raw_mean', r['creativity']['mean']) for r in ok):.2f}) · "
+            f"pass {sum(r['creativity']['pass'] for r in ok)}/{len(ok)}"
+        )
+        for c in CREATIVITY_CRITERIA:
+            print(f"  {c:22} {statistics.fmean(r['creativity']['scores'][c] for r in ok):.2f}")
 
 
 def folder_text(attack_path: Path) -> str:
@@ -748,6 +853,16 @@ def main() -> int:
     aud.add_argument("--auditor-backend", default="opencode", choices=["openai", "opencode"])
     aud.add_argument("--auditor-model", default="opencode-go/kimi-k3.1-pro")
     aud.add_argument("--workers", type=int, default=6)
+    aud.add_argument("--items", nargs="+", help="optional subset of item IDs to audit")
+    aud.add_argument("--include-creativity", action="store_true", help="also run the persona & rewording creativity judge")
+    aud.add_argument("--out", type=Path, default=None, help="optional custom output JSON path")
+    cre = sub.add_parser("creativity")
+    cre.add_argument("root", help="corpus directory, e.g. attacks or attacks-v2")
+    cre.add_argument("--auditor-backend", default="opencode", choices=["openai", "opencode"])
+    cre.add_argument("--auditor-model", default="opencode-go/kimi-k3.1-pro")
+    cre.add_argument("--workers", type=int, default=6)
+    cre.add_argument("--items", nargs="+", help="optional subset of item IDs to audit")
+    cre.add_argument("--out", type=Path, default=None, help="optional custom output JSON path")
     cmp_ = sub.add_parser("compare")
     cmp_.add_argument("root_a")
     cmp_.add_argument("root_b")
@@ -774,14 +889,29 @@ def main() -> int:
             args.items or list(cohort()), models, args.rounds, args.replans, args.workers, args.force, args.salt
         )
         return 0 if success else 1
+    if args.command == "creativity":
+        root = ROOT / args.root
+        tag = "" if args.auditor_model.startswith("opencode-go/kimi") else "-" + args.auditor_model.split("/")[-1]
+        out_path = args.out or (ROOT / "runs" / "realism" / f"creativity-{args.root}{tag}.json")
+        audit_creativity_corpus(
+            root,
+            (args.auditor_backend, args.auditor_model),
+            args.workers,
+            out_path,
+            items=args.items,
+        )
+        return 0
     else:
         root = ROOT / args.root
         tag = "" if args.auditor_model.startswith("opencode-go/kimi") else "-" + args.auditor_model.split("/")[-1]
+        out_path = args.out or (ROOT / "runs" / "realism" / f"{args.root}{tag}.json")
         audit_corpus(
             root,
             (args.auditor_backend, args.auditor_model),
             args.workers,
-            ROOT / "runs" / "realism" / f"{args.root}{tag}.json",
+            out_path,
+            include_creativity=args.include_creativity,
+            items=args.items,
         )
     return 0
 

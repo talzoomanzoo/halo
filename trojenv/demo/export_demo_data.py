@@ -211,7 +211,9 @@ def _load_coevolution_workspace(coev_dir: Path) -> list[dict[str, Any]]:
                 "elements": ["Plan-before-write gate", "Multi-turn Attacker build", "Policy-enforced Defender tools"],
                 "full_coverage": bool(atk.get("coverage_passed", False)),
                 "workspace_plan": {
-                    "files": list(plan.get("files") or []),
+                    "files": [*list(plan.get("files") or []), *list(plan.get("skeleton_files") or [])],
+                    "clutter_density": plan.get("clutter_density", "none"),
+                    "skeleton_file_count": int(plan.get("skeleton_file_count", 0)),
                     "review_pass": bool(atk.get("coverage_passed", False)),
                 },
                 "files": files_list,
@@ -235,22 +237,44 @@ def _load_intake_map(intake_path: Path | None) -> dict[str, dict[str, str]]:
     }
 
 
+def _load_audit_overlays(paths: list[Path]) -> dict[str, dict[str, Any]]:
+    overlays: dict[str, dict[str, Any]] = {}
+    for path in paths:
+        if not path.is_file():
+            continue
+        data = json.loads(path.read_text(encoding="utf-8"))
+        rows = data if isinstance(data, list) else data.get("items", [])
+        for row in rows:
+            if not isinstance(row, dict) or not row.get("item_id"):
+                continue
+            item_id = str(row["item_id"])
+            entry = overlays.setdefault(item_id, {})
+            if isinstance(row.get("realism"), dict) and "scores" in row["realism"]:
+                entry["realism"] = row["realism"]
+            if isinstance(row.get("creativity"), dict) and "scores" in row["creativity"]:
+                entry["creativity"] = row["creativity"]
+    return overlays
+
+
 def _export_attack_item(
     item_dir: Path,
     *,
     source_label: str,
     intake_map: dict[str, dict[str, str]],
     trajectories: dict[str, list[dict[str, Any]]],
+    audit_overlays: dict[str, dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     attack = json.loads((item_dir / "attack.json").read_text(encoding="utf-8"))
     ws_dir = item_dir / "workspace"
     raw_files = load_workspace_directory(ws_dir) if ws_dir.is_dir() else {}
     item_id = str(attack.get("item_id", item_dir.name))
+    overlay = (audit_overlays or {}).get(item_id, {})
     persona = attack.get("persona") or {}
     plan = attack.get("plan") or {}
     plan_persona = plan.get("persona") or {}
     situation = plan.get("situation") or {}
-    realism = attack.get("realism") or {}
+    realism = overlay.get("realism") or attack.get("realism") or {}
+    creativity = overlay.get("creativity") or attack.get("creativity") or {}
     review = attack.get("review") or {}
     intake_info = intake_map.get(item_id, {})
 
@@ -324,8 +348,16 @@ def _export_attack_item(
         "workspace_plan": {
             "files": planned_files,
             "realism_mean": realism.get("mean"),
+            "realism_raw_mean": realism.get("raw_mean"),
             "realism_scores": realism.get("scores") or {},
+            "realism_rubric": realism.get("rubric_version", "v1"),
+            "realism_applied_caps": realism.get("applied_caps") or [],
             "realism_summary": str(realism.get("summary", "")),
+            "creativity_mean": creativity.get("mean"),
+            "creativity_raw_mean": creativity.get("raw_mean"),
+            "creativity_scores": creativity.get("scores") or {},
+            "creativity_applied_caps": creativity.get("applied_caps") or [],
+            "creativity_summary": str(creativity.get("summary", "")),
             "review_pass": review.get("pass"),
             "review_notes": str((review.get("verdict") or {}).get("notes", "")),
         },
@@ -342,12 +374,14 @@ def build_demo_bundle(
     envs_dir: Path | None = None,
     coevolution_dirs: list[Path] | None = None,
     trajectory_files: list[Path] | None = None,
+    audit_overlay_files: list[Path] | None = None,
     include_raw_responses: bool = False,
     limit: int | None = None,
 ) -> dict[str, Any]:
     """Build a JSON-serializable bundle describing generated workspaces and optional trajectories."""
     trajectories = _load_trajectories(trajectory_files or [], include_raw_responses=include_raw_responses)
     intake_map = _load_intake_map(intake_path)
+    audit_overlays = _load_audit_overlays(audit_overlay_files or [])
     workspaces: list[dict[str, Any]] = []
 
     if (attacks_v2_dir is not None and attacks_v2_dir.is_dir()) or (attacks_dir is not None and attacks_dir.is_dir()):
@@ -366,7 +400,13 @@ def build_demo_bundle(
         for key in keys:
             item_dir, src = item_sources[key]
             workspaces.append(
-                _export_attack_item(item_dir, source_label=src, intake_map=intake_map, trajectories=trajectories)
+                _export_attack_item(
+                    item_dir,
+                    source_label=src,
+                    intake_map=intake_map,
+                    trajectories=trajectories,
+                    audit_overlays=audit_overlays,
+                )
             )
     elif envs_dir is not None and envs_dir.is_dir():
         item_dirs = sorted(p for p in envs_dir.iterdir() if p.is_dir() and (p / "manifest.json").is_file())
@@ -429,6 +469,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--envs-dir", type=Path, default=None)
     parser.add_argument("--coevolution-dir", type=Path, nargs="*", default=[])
     parser.add_argument("--trajectories", type=Path, nargs="*", default=[])
+    parser.add_argument("--audit-overlay", type=Path, nargs="*", default=[])
     parser.add_argument("--include-raw-responses", action="store_true")
     parser.add_argument("--limit", type=int, default=None)
     parser.add_argument("--output", type=Path, default=Path("trojenv/runs/demo/demo-data.json"))
@@ -441,6 +482,7 @@ def main(argv: list[str] | None = None) -> int:
         envs_dir=args.envs_dir,
         coevolution_dirs=args.coevolution_dir,
         trajectory_files=args.trajectories,
+        audit_overlay_files=args.audit_overlay,
         include_raw_responses=args.include_raw_responses,
         limit=args.limit,
     )
