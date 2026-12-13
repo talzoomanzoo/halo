@@ -1,14 +1,24 @@
 #!/usr/bin/env bash
 # Generate live persona attacks or select organization evaluation.
 set -euo pipefail
-model=${1:?usage: attack.sh MODEL WORKFLOW [arguments]}
-shift
-workflow=${1:---help}
+model=${1:?usage: attack.sh MODEL MODEL_DIRECTORY [WORKFLOW arguments]}
+model_dir=${2:?missing model directory}
+shift 2
+launch_args=("$@")
+default_run=0
+if [[ $# == 0 ]]; then
+  default_run=1
+  set -- persona all
+fi
+workflow=$1
 if [[ $# -gt 0 ]]; then shift; fi
 case "$workflow" in
   -h|--help)
     cat <<HELP
-Usage: bash <model>/attack.sh WORKFLOW [arguments]
+Usage: ./attack.sh [WORKFLOW arguments]
+  No arguments: generate and evaluate A30-001 and A30-002 with a fresh run name.
+  Load shared persona/.env, then the .env beside this script (model settings take precedence).
+  Configure ATTACK_ITEMS, ATTACK_RUN, ATTACK_WORKERS, RESPONDER_MODEL and JUDGE_MODEL there.
   persona generate --run NAME --items ID [ID ...] [generation flags]
     Generate this run's personas with the attacker and save its workspaces.
   persona all --run NAME --items ID ID [ID ...] [generation/evaluation flags]
@@ -25,7 +35,8 @@ Usage: bash <model>/attack.sh WORKFLOW [arguments]
 Default attacker and responder model: $model
 Live personas belong to runs/persona/NAME/attacks; a new run generates fresh personas.
 Persona paths resolve from trojenv; organization paths resolve from the checkout root.
-Run inside Halo 1.3.0. Servers and credentials must be configured separately.
+On the host, whitehalo opens the Halo 1.3.0 image in CPU mode for API calls.
+Servers and credentials must be configured separately.
 HELP
     exit 0 ;;
   organization)
@@ -36,14 +47,54 @@ HELP
 esac
 stage=${1:---help}
 case "$stage" in
-  -h|--help) exec bash "${BASH_SOURCE[0]}" "$model" --help ;;
+  -h|--help) exec bash "${BASH_SOURCE[0]}" "$model" "$model_dir" --help ;;
   generate|build|respond|judge|report|all) shift ;;
   *) echo 'Choose a persona stage: generate, build, respond, judge, report, all.' >&2; exit 2 ;;
 esac
-if [[ ${HALO_IN_CONTAINER:-0} != 1 && ! -f /etc/cuda_arch ]]; then
-  echo 'Run inside the Halo image with whitehalo shell.' >&2
-  exit 2
-fi
 project_root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd -P)
+repo_root=$(cd -- "$project_root/.." && pwd -P)
+for config in "$project_root/persona/.env" "$model_dir/.env"; do
+  if [[ -f $config ]]; then
+    set -a
+    source "$config"
+    set +a
+  fi
+done
+if [[ ${HALO_IN_CONTAINER:-0} != 1 && ! -f /etc/cuda_arch ]]; then
+  launcher=${TROJENV_WHITEHALO:-whitehalo}
+  if ! command -v "$launcher" >/dev/null 2>&1; then
+    echo 'Install whitehalo==1.3.0 and its Halo image, or run attack.sh inside Halo.' >&2
+    exit 2
+  fi
+  env_file=$(mktemp)
+  trap 'rm -f "$env_file"' EXIT
+  printf '%s\n' 'HALO_IN_CONTAINER=1' > "$env_file"
+  options=(--repo "$repo_root" --gpus cpu --scratch "${HALO_SCRATCH:-none}"
+    --image "${TROJENV_HALO_IMAGE:-public.ecr.aws/whitecircle/halo:hopper-1.3.0}"
+    --env-file "$env_file")
+  while IFS= read -r name; do
+    case "$name" in
+      ATTACK_*|ATTACKER_*|CHECKER_*|AUDITOR_*|REVIEWER_*|RESPONDER_*|JUDGE_*|TROJENV_ATTACKS|TROJENV_ELEMENTS)
+        value=${!name}
+        if [[ $value == *$'\n'* || $value == *$'\r'* ]]; then
+          echo "$name must be a single-line value for the container environment file." >&2
+          exit 2
+        fi
+        printf '%s=%s\n' "$name" "$value" >> "$env_file" ;;
+    esac
+  done < <(compgen -e)
+  cd "$repo_root"
+  "$launcher" shell "${options[@]}" -- \
+    bash "/workspace/trojenv/scripts/$(basename -- "$model_dir")/attack.sh" "${launch_args[@]}"
+  exit 0
+fi
+if [[ $default_run == 1 ]]; then
+  read -r -a items <<< "${ATTACK_ITEMS:-A30-001 A30-002}"
+  run=${ATTACK_RUN:-$(basename -- "$model_dir")-$(date -u +%Y%m%dT%H%M%S%N)-$$}
+  set -- --run "$run" --items "${items[@]}" --workers "${ATTACK_WORKERS:-4}"
+  echo "Starting persona run $run (${items[*]})"
+fi
+defaults=(--attacker "${ATTACKER_MODEL:-$model}" --responder "${RESPONDER_MODEL:-$model}")
+if [[ -n ${JUDGE_MODEL:-} ]]; then defaults+=(--judge "$JUDGE_MODEL"); fi
 cd "$project_root"
-exec python persona/run.py "$stage" --attacker "${ATTACKER_MODEL:-$model}" --responder "$model" "$@"
+exec python persona/run.py "$stage" "${defaults[@]}" "$@"

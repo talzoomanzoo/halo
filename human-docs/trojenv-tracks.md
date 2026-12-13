@@ -17,9 +17,9 @@ an OpenAI-compatible API. GPT has no training entry points or post-training trac
 | `trojenv/scripts/nemotron/` | `nvidia/NVIDIA-Nemotron-3-Nano-4B-BF16` | [nemotron.yaml](../trojenv/configs/models/nemotron.yaml) |
 | `trojenv/scripts/qwen/` | `Qwen/Qwen3.5-4B` | [qwen.yaml](../trojenv/configs/models/qwen.yaml) |
 
-Run the scripts inside Halo 1.3.0 with this checkout mounted. Help works on the host. The scripts
-start no model servers, allocate no GPUs and load no draft profile YAMLs. Configure endpoints and
-credentials in the container environment before generation or evaluation.
+Persona launchers enter Halo 1.3.0 through `whitehalo` when called from the host, using CPU mode for
+API calls. Organization and training commands run inside Halo. Help works on the host. The scripts
+start no model servers and load no draft profile YAMLs. Configure your endpoints and credentials first.
 
 ## Live persona generation
 
@@ -27,13 +27,26 @@ Each model's `attack.sh persona all` calls that model as the attacker to generat
 then evaluates the responder on them. You can choose a different target with `--responder`.
 Generation happens before the responder trials; it does not adapt to their responses.
 
-Inside the Halo image, from the checkout root, copy `trojenv/persona/.env.example` to
-`trojenv/persona/.env`. Fill in the attacker, responder and judge endpoints and keys, then source it:
+From a model directory, copy the endpoint template once and fill in the endpoints, keys and judge model:
 
 ```bash
-cp trojenv/persona/.env.example trojenv/persona/.env
-# Edit the .env copy with your endpoints and keys before sourcing it.
-source trojenv/persona/.env
+cd trojenv/scripts/qwen
+cp ../../persona/.env.example .env
+# Edit .env with your endpoints, keys and JUDGE_MODEL.
+./attack.sh
+```
+
+A bare `./attack.sh` generates and evaluates `A30-001` and `A30-002` with a fresh run name.
+Set `ATTACK_ITEMS` to a space-separated list to select other items, `ATTACK_WORKERS` for evaluation
+concurrency, and `RESPONDER_MODEL` for a separate defender. `ATTACKER_MODEL` overrides the attacker's
+served name. You can put common settings in `trojenv/persona/.env`; a model directory's `.env`
+overrides them. Both files are ignored by git and loaded automatically.
+
+On the host, install `whitehalo==1.3.0` and the Halo image first. The launcher uses the Hopper 1.3.0
+image in CPU mode; `TROJENV_HALO_IMAGE` overrides it. Generation and evaluation call your configured
+servers over HTTP. For explicit stages and settings, run from the checkout root:
+
+```bash
 bash trojenv/scripts/qwen/attack.sh persona all \
   --run qwen-live-01 --items A30-001 A30-002 \
   --judge YOUR_SERVED_JUDGE_MODEL
