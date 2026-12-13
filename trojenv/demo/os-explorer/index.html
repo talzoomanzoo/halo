@@ -612,6 +612,7 @@
           <div style="display:flex; gap:6px; flex-wrap:wrap;">
             <span id="sourceBadge" class="pill purple">attacks-v2</span>
             <span id="realismBadge" class="pill green" style="display:none"></span>
+            <span id="creativityBadge" class="pill amber" style="display:none"></span>
             <span id="fileCountBadge" class="pill">0 files</span>
           </div>
         </div>
@@ -938,9 +939,16 @@
       const plan = cur.workspace_plan || {};
       if (typeof plan.realism_mean === "number") {
         el("realismBadge").style.display = "inline-flex";
-        el("realismBadge").textContent = `Realism ${plan.realism_mean.toFixed(2)}/5`;
+        const tag = plan.realism_rubric === "v2-calibrated" ? " (cal)" : "";
+        el("realismBadge").textContent = `Realism ${plan.realism_mean.toFixed(2)}/5${tag}`;
       } else {
         el("realismBadge").style.display = "none";
+      }
+      if (typeof plan.creativity_mean === "number") {
+        el("creativityBadge").style.display = "inline-flex";
+        el("creativityBadge").textContent = `Creativity ${plan.creativity_mean.toFixed(2)}/5`;
+      } else {
+        el("creativityBadge").style.display = "none";
       }
 
       const sit = cur.situation || {};
@@ -1009,7 +1017,11 @@
       if (plan.review_pass === true) badges.push(`<span class="pill green">Independent Review: PASS</span>`);
       if (plan.realism_scores && Object.keys(plan.realism_scores).length) {
         const scoreStr = Object.entries(plan.realism_scores).map(([k, v]) => `${k}:${v}`).join(" · ");
-        badges.push(`<span class="pill blue">${esc(scoreStr)}</span>`);
+        badges.push(`<span class="pill blue">Realism · ${esc(scoreStr)}</span>`);
+      }
+      if (plan.creativity_scores && Object.keys(plan.creativity_scores).length) {
+        const cStr = Object.entries(plan.creativity_scores).map(([k, v]) => `${k}:${v}`).join(" · ");
+        badges.push(`<span class="pill amber">Creativity · ${esc(cStr)}</span>`);
       }
       el("planHeaderBadges").innerHTML = badges.join("");
 
