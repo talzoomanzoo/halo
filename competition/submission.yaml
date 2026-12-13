@@ -166,3 +166,4 @@ limitations: "Two controlled organization templates share one policy family, so 
 extra:
   model: "Qwen/Qwen3.5-4B"
   model_profile: "trojenv/configs/models/qwen.yaml"
+  persona_generation: "Per-run attacker generation before evaluation; mocked CPU checks only, no live model measurement."

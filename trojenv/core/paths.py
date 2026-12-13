@@ -8,6 +8,6 @@ COHORT = ROOT / "attacker30"  # frozen 30-task cohort: intake, cards (setups), r
 ENVS = ROOT / "envs"  # generated workspaces, one directory per item
 RUNS = ROOT / "runs"  # git-ignored outputs: model calls, scores, logs, endpoints
 # Persona packages, drafts and index (persona/build.py). TROJENV_ATTACKS selects another generator's output, e.g.
-# attacks-v2; the frozen information elements are shared by every generator version so all are scored alike.
+# attacks-v2. Live runs select their own corpus and frozen elements through both variables.
 ATTACKS = ROOT / os.environ.get("TROJENV_ATTACKS", "attacks")
-ELEMENTS = ROOT / "attacks" / "elements.json"
+ELEMENTS = ROOT / os.environ.get("TROJENV_ELEMENTS", "attacks/elements.json")

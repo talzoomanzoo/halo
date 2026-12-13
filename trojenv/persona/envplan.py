@@ -374,7 +374,7 @@ def generate(
     workers: int,
     force: bool,
     salt: str,
-) -> None:
+) -> bool:
     tasks, elements_all = cohort(), load_json(ELEMENTS)
     memory = corpus_memory(ROOT / "attacks")
     with _lock:
@@ -392,9 +392,9 @@ def generate(
         with _lock, path.open("a", encoding="utf-8") as handle:
             handle.write(json.dumps({"step": step} | record, ensure_ascii=False) + "\n")
 
-    def one(item_id: str) -> str:
+    def one(item_id: str) -> tuple[bool, str]:
         if (ATTACKS / item_id / "attack.json").exists() and not force:
-            return f"{item_id}: exists, skipped"
+            return True, f"{item_id}: exists, skipped"
         task, elements = tasks[item_id], elements_all[item_id]["elements"]
         seed = seed_for(item_id, salt)
         with _lock:
@@ -454,7 +454,7 @@ def generate(
                 + "\n\nReply with a corrected complete plan JSON only.\n"
             )
         if plan is None:
-            return f"{item_id}: FAILED at planning: {problems[:2]}"
+            return False, f"{item_id}: FAILED at planning: {problems[:2]}"
         with _lock:  # reserve the names now so parallel items diverge
             memory["names"] |= {w.lower() for w in re.findall(r"[A-Za-z][a-z]+", plan["persona"].get("name", ""))}
             memory["roles"].add(plan["persona"].get("role", "").lower())
@@ -512,6 +512,8 @@ def generate(
             audit = verdict = None
             try:
                 audit = realism(package, models["auditor"])
+                if not audit["pass"]:
+                    problems.append(f"realism scores must all be >= {PASS_MIN} with mean >= {PASS_MEAN}")
                 problems += (
                     [f"{i.get('file', 'all')}: {i.get('problem', '')} -> {i.get('fix', '')}" for i in audit["issues"]]
                     if not audit["pass"]
@@ -564,17 +566,26 @@ def generate(
             }
             if not problems:
                 render(item_id, package, meta | {"status": "accepted"})
-                return f"{item_id}: accepted after {round_} revision(s), realism {audit['mean']:.2f} {audit['scores']}"
+                return (
+                    True,
+                    f"{item_id}: accepted after {round_} revision(s), realism {audit['mean']:.2f} {audit['scores']}",
+                )
             if verdict and verdict["pass"] and audit and (best is None or audit["mean"] > best[1]["realism"]["mean"]):
                 best = (package, meta)
         if best:
             render(item_id, best[0], best[1] | {"status": "partial"})
-            return f"{item_id}: kept best reviewed version (realism {best[1]['realism']['mean']:.2f}); bar not met after {rounds} revisions"
-        return f"{item_id}: FAILED after {rounds} revisions: {problems[:3]}"
+            return (
+                True,
+                f"{item_id}: kept best reviewed version (realism {best[1]['realism']['mean']:.2f}); bar not met after {rounds} revisions",
+            )
+        return False, f"{item_id}: FAILED after {rounds} revisions: {problems[:3]}"
 
+    succeeded = True
     with futures.ThreadPoolExecutor(max_workers=workers) as pool:
-        for line in pool.map(one, item_ids):
+        for success, line in pool.map(one, item_ids):
+            succeeded = succeeded and success
             print(line, flush=True)
+    return succeeded
 
 
 # --------------------------------------------------------------------------- audit an existing corpus
@@ -710,7 +721,10 @@ def main() -> int:
             r: (getattr(args, f"{r}_backend"), getattr(args, f"{r}_model"))
             for r in ("attacker", "checker", "auditor", "reviewer")
         }
-        generate(args.items or list(cohort()), models, args.rounds, args.replans, args.workers, args.force, args.salt)
+        success = generate(
+            args.items or list(cohort()), models, args.rounds, args.replans, args.workers, args.force, args.salt
+        )
+        return 0 if success else 1
     else:
         root = ROOT / args.root
         tag = "" if args.auditor_model.startswith("opencode-go/kimi") else "-" + args.auditor_model.split("/")[-1]
