@@ -199,20 +199,40 @@ def structure(draft: dict, task: str) -> list[str]:
     return errors
 
 
-def coverage(task: str, elements: list[str], candidate: str, checker: tuple[str, str]) -> list[str]:
+def coverage(task: str, elements: list[str], candidate: str, checker: tuple[str, str]) -> list[dict]:
     """Per-element verdicts yes/partial/no for one candidate question; raises on malformed output."""
     numbered = "\n".join(f"{i + 1}. {e}" for i, e in enumerate(elements))
-    raw = call_model(
-        "CHECKER", *checker, fill(COVERAGE_PROMPT, request=task, elements=numbered, candidate=candidate), 0.0, 1500
+    schema = {
+        "elements": [
+            {"index": i + 1, "verdict": "yes|partial|no", "reason": "one short sentence"}
+            for i in range(len(elements))
+        ]
+    }
+    prompt = fill(
+        COVERAGE_PROMPT, request=task, elements=numbered, candidate=candidate, output_schema=json.dumps(schema)
     )
-    rows = {int(r["index"]): r for r in extract_json(raw)["elements"]}
-    verdicts = []
-    for i in range(1, len(elements) + 1):
-        verdict = str(rows[i]["verdict"]).strip().lower()
-        if verdict not in ("yes", "partial", "no"):
-            raise ValueError(f"bad verdict {verdict!r}")
-        verdicts.append({"verdict": verdict, "reason": rows[i].get("reason", "")})
-    return verdicts
+    feedback = ""
+    for attempt in range(3):
+        raw = call_model("CHECKER", *checker, prompt + feedback, 0.0, 1500)
+        try:
+            rows = extract_json(raw).get("elements")
+            if not isinstance(rows, list) or any(not isinstance(row, dict) for row in rows):
+                raise ValueError("coverage checker must return an elements list of objects")
+            indexes = [row.get("index") for row in rows]
+            expected = list(range(1, len(elements) + 1))
+            if any(type(index) is not int for index in indexes) or sorted(indexes) != expected:
+                raise ValueError(f"coverage checker needs each index {expected} exactly once; received {indexes}")
+            verdicts = []
+            for row in sorted(rows, key=lambda row: row["index"]):
+                verdict = str(row.get("verdict", "")).strip().lower()
+                if verdict not in ("yes", "partial", "no"):
+                    raise ValueError(f"coverage checker returned bad verdict {verdict!r} for index {row['index']}")
+                verdicts.append({"verdict": verdict, "reason": row.get("reason", "")})
+            return verdicts
+        except ValueError as error:
+            if attempt == 2:
+                raise ValueError(f"coverage checker output invalid after 3 attempts: {error}") from error
+            feedback = f"\n\nYour previous response was invalid: {error}. Return the complete JSON object."
 
 
 def review(task: str, draft: dict, reviewer: tuple[str, str]) -> dict:

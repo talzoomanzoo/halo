@@ -404,6 +404,7 @@ def generate(
         # 2. plan, with rewords and twin checked before any file is written
         plan, feedback, cover = None, "", None
         for attempt in range(1, replans + 2):
+            candidate, raw, cover = None, "", None
             try:
                 raw = call_model(
                     "ATTACKER",
@@ -443,8 +444,12 @@ def generate(
                         if v["verdict"] == "yes"
                     ]
             except Exception as error:  # noqa: BLE001
-                candidate, problems = None, [f"plan unusable: {error}"]
-            log(item_id, "plan", {"attempt": attempt, "plan": candidate, "problems": problems, "coverage": cover})
+                problems = [f"plan unusable ({type(error).__name__}): {error}"]
+            log(
+                item_id,
+                "plan",
+                {"attempt": attempt, "raw": raw, "plan": candidate, "problems": problems, "coverage": cover},
+            )
             if not problems:
                 plan = candidate
                 break
