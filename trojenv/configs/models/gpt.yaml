@@ -1,0 +1,10 @@
+# Evaluation planning record; no launcher consumes this file.
+schema: 1
+status: "evaluation_only"
+model: "openai/gpt-6-luna"
+provider: "openrouter"
+track: null
+training_enabled: false
+endpoint: null
+model_evaluated: false
+notes: "Use an OpenAI-compatible endpoint with this model ID, or explicitly override the served model name. No training recipe or checkpoint is provided."

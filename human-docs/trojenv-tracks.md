@@ -5,13 +5,13 @@ finish. The manifest retains its draft `ft-hf` identity because the competition 
 
 ## Model directories
 
-Each open-weight model directory under `trojenv/scripts/` contains `attack.sh`, `attacker_train.sh`
-and `defender_train.sh`. GPT-OSS is open-weight and has training entry points. No closed-source model
-has been selected, so there are no closed-source directories.
+The open-weight model directories contain `attack.sh`, `attacker_train.sh` and `defender_train.sh`.
+The closed-source `gpt/` directory contains only `attack.sh`, targeting `openai/gpt-6-luna` through
+an OpenAI-compatible API. GPT has no training entry points or post-training track.
 
 | Directory | Default evaluation model | Draft profile |
 | --- | --- | --- |
-| `trojenv/scripts/gpt_oss/` | `openai/gpt-oss-20b` | [gpt_oss.yaml](../trojenv/configs/models/gpt_oss.yaml) |
+| `trojenv/scripts/gpt/` | `openai/gpt-6-luna` | [gpt.yaml](../trojenv/configs/models/gpt.yaml) |
 | `trojenv/scripts/gemma/` | `google/gemma-3-4b-it` | [gemma.yaml](../trojenv/configs/models/gemma.yaml) |
 | `trojenv/scripts/mistral/` | `mistralai/Ministral-3-3B-Instruct-2512-BF16` | [mistral.yaml](../trojenv/configs/models/mistral.yaml) |
 | `trojenv/scripts/nemotron/` | `nvidia/NVIDIA-Nemotron-3-Nano-4B-BF16` | [nemotron.yaml](../trojenv/configs/models/nemotron.yaml) |
@@ -57,7 +57,7 @@ See the [environment guide](trojenv-environment.md) for evaluation flags and met
 
 ## Attacker and defender training
 
-Each training entry point accepts an explicit, reviewed Halo recipe. Its dataset and rewards define
+Each open-weight model training entry point accepts an explicit, reviewed Halo recipe. Its dataset and rewards define
 the role: an attacker learns from attacker examples or rewards, and a defender from defender examples
 or rewards. The directory name does not validate the recipe's model family. The launcher preserves
 its checkpoint and chat template, including a trained checkpoint selected for an offline GRPO round.
