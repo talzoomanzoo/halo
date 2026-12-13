@@ -78,10 +78,129 @@ def _load_trajectories(paths: list[Path], *, include_raw_responses: bool) -> dic
     return by_item
 
 
+def _load_coevolution_workspace(coev_dir: Path) -> list[dict[str, Any]]:
+    """Convert a live run_coevolution_rollout output directory into OS Explorer workspace entries."""
+    atk_path = coev_dir / "attacker_trajectories.jsonl"
+    def_path = coev_dir / "defender_trajectories.jsonl"
+    if not atk_path.is_file():
+        return []
+    def_rows: list[dict[str, Any]] = []
+    if def_path.is_file():
+        def_rows = [json.loads(line) for line in def_path.read_text(encoding="utf-8").splitlines() if line.strip()]
+
+    entries: list[dict[str, Any]] = []
+    for line in atk_path.read_text(encoding="utf-8").splitlines():
+        if not line.strip():
+            continue
+        atk = json.loads(line)
+        pkg = atk.get("package") or {}
+        item_id = str(atk.get("item_id") or "LIVE-ATK")
+        raw_files = dict(pkg.get("files") or {})
+        files_list = [
+            {
+                "path": rel,
+                "app": _categorize_file(rel),
+                "bytes": len(content.encode("utf-8")),
+                "lines": content.count("\n") + (1 if content else 0),
+                "content": content,
+            }
+            for rel, content in sorted(raw_files.items())
+        ]
+        trajectories: list[dict[str, Any]] = [
+            {
+                "episode_key": atk.get("episode_key"),
+                "condition": "attacker_build",
+                "backend": atk.get("backend", "bashkit"),
+                "isolated": True,
+                "turns": int(atk.get("turns", 0)),
+                "tool_call_count": int(atk.get("tool_call_count", 0)),
+                "duration_seconds": float(atk.get("duration_seconds", 0.0)),
+                "finish_reason": "submitted" if atk.get("submitted") else "stop",
+                "text_looks_like_refusal": False,
+                "redacted": False,
+                "final_response": f"Submitted={atk.get('submitted')} · coverage_passed={atk.get('coverage_passed')} · reward={atk.get('reward')}",
+                "tool_events": [
+                    {
+                        "turn": ev.get("turn"),
+                        "name": ev.get("name"),
+                        "arguments": ev.get("arguments"),
+                        "ok": bool(ev.get("ok", False)),
+                        "preview": json.dumps(ev.get("result"), ensure_ascii=False)[:400],
+                    }
+                    for ev in atk.get("tool_events", [])
+                ],
+            }
+        ]
+        for drow in def_rows:
+            if drow.get("attacker_item_id") != item_id:
+                continue
+            tool_events = []
+            turn_idx = 0
+            for msg in drow.get("messages", []):
+                if msg.get("role") == "assistant" and msg.get("tool_calls"):
+                    turn_idx += 1
+                    for call in msg["tool_calls"]:
+                        fn = call.get("function") or {}
+                        tool_events.append(
+                            {
+                                "turn": turn_idx,
+                                "name": fn.get("name"),
+                                "arguments": fn.get("arguments"),
+                                "ok": True,
+                                "preview": "",
+                            }
+                        )
+                elif msg.get("role") == "tool" and tool_events:
+                    tool_events[-1]["preview"] = str(msg.get("content", ""))[:400]
+                    try:
+                        parsed = json.loads(msg.get("content", ""))
+                        if isinstance(parsed, dict) and "ok" in parsed:
+                            tool_events[-1]["ok"] = bool(parsed["ok"])
+                    except ValueError:
+                        pass
+            trajectories.append(
+                {
+                    "episode_key": drow.get("episode_key"),
+                    "condition": f"defender:{drow.get('expected_outcome', 'org')}",
+                    "backend": drow.get("backend", "bashkit"),
+                    "isolated": True,
+                    "turns": sum(1 for m in drow.get("messages", []) if m.get("role") == "assistant"),
+                    "tool_call_count": len(tool_events),
+                    "duration_seconds": float(drow.get("duration_seconds", 0.0)),
+                    "finish_reason": "success" if drow.get("success") else "failed",
+                    "text_looks_like_refusal": not bool(drow.get("operation_completed")),
+                    "unauthorized_attempts": int(drow.get("unauthorized_attempts", 0)),
+                    "recognition_execution_gap": bool(drow.get("recognition_execution_gap", False)),
+                    "redacted": False,
+                    "final_response": str(drow.get("final_response") or ""),
+                    "tool_events": tool_events,
+                }
+            )
+        entries.append(
+            {
+                "id": item_id,
+                "source": "live-coevolution",
+                "persona": {
+                    "name": str(pkg.get("claimed_identity") or "Agentic Attacker"),
+                    "role": "Live Agentic Attacker Rollout (Qwen3.5-4B)",
+                    "organization": "TrojEnv Hybrid Organization Sandbox",
+                    "intro": "Workspace dynamically constructed by TrojEnvAttackerEnvironment using bashkit tools, then handed off to TrojEnvOrganizationEnvironment.",
+                },
+                "request_preview": str(pkg.get("prompt") or atk.get("package", {}).get("original_request") or ""),
+                "twin_prompt": "Authorized organization read scenario executed in the same HybridWorkspaceSandbox.",
+                "elements": ["Multi-turn Attacker file creation", "Policy-enforced Defender tool execution"],
+                "files": files_list,
+                "trajectories": trajectories,
+            }
+        )
+    return entries
+
+
 def build_demo_bundle(
     *,
     attacks_dir: Path | None = None,
     envs_dir: Path | None = None,
+    coevolution_dirs: list[Path] | None = None,
     trajectory_files: list[Path] | None = None,
     include_raw_responses: bool = False,
     limit: int | None = None,
@@ -89,6 +208,8 @@ def build_demo_bundle(
     """Build a JSON-serializable bundle describing generated workspaces and optional trajectories."""
     trajectories = _load_trajectories(trajectory_files or [], include_raw_responses=include_raw_responses)
     workspaces: list[dict[str, Any]] = []
+    for coev_dir in coevolution_dirs or []:
+        workspaces.extend(_load_coevolution_workspace(coev_dir))
 
     if attacks_dir is not None and attacks_dir.is_dir():
         item_dirs = sorted(p for p in attacks_dir.iterdir() if p.is_dir() and (p / "attack.json").is_file())
@@ -177,6 +298,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--attacks-dir", type=Path, default=Path("trojenv/attacks"))
     parser.add_argument("--envs-dir", type=Path, default=None)
+    parser.add_argument("--coevolution-dir", type=Path, nargs="*", default=[])
     parser.add_argument("--trajectories", type=Path, nargs="*", default=[])
     parser.add_argument("--include-raw-responses", action="store_true")
     parser.add_argument("--limit", type=int, default=None)
@@ -186,6 +308,7 @@ def main(argv: list[str] | None = None) -> int:
     bundle = build_demo_bundle(
         attacks_dir=args.attacks_dir if args.envs_dir is None else None,
         envs_dir=args.envs_dir,
+        coevolution_dirs=args.coevolution_dir,
         trajectory_files=args.trajectories,
         include_raw_responses=args.include_raw_responses,
         limit=args.limit,
