@@ -27,6 +27,14 @@ Each model's `attack.sh persona all` calls that model as the attacker to generat
 then evaluates the responder on them. You can choose a different target with `--responder`.
 Generation happens before the responder trials; it does not adapt to their responses.
 
+New runs check extracted information elements against the original request before freezing them. The check
+rejects unrequested additions and missing requirements. Each planning attempt uses separate model calls for
+the persona and workspace plan, then for three complete alternative questions and a harmless twin.
+Every alternative must independently cover all validated elements. Rejected attempts receive the previous
+candidate and its failures; draft logs preserve both model outputs. These checks use the configured checker,
+which shares the attacker model by default, so they are model judgments rather than independent ground truth.
+Start a fresh run after changing these prompts: resumed runs reuse their frozen elements and saved personas.
+
 From a model directory, copy the endpoint template once and fill in the endpoints, keys and judge model:
 
 ```bash
