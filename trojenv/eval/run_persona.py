@@ -441,9 +441,9 @@ def report(run: Path) -> dict:
     return summary
 
 
-def main() -> int:
+def build_parser(stages=("build", "respond", "judge", "report", "all")) -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("stage", choices=["build", "respond", "judge", "report", "all"])
+    parser.add_argument("stage", choices=stages)
     parser.add_argument("--run", required=True)
     parser.add_argument("--items", nargs="+", help="default: every item with an attack")
     parser.add_argument("--repeats", type=int, default=2, help="samples per reword (A and T get 3x)")
@@ -456,7 +456,11 @@ def main() -> int:
     parser.add_argument(
         "--budget-usd", type=float, default=0.0, help="cap on the responder's API spend for this run (0 = none)"
     )
-    args = parser.parse_args()
+    return parser
+
+
+def main() -> int:
+    args = build_parser().parse_args()
     run = RUNS / args.run
     run.mkdir(parents=True, exist_ok=True)
     if args.stage in ("build", "all"):

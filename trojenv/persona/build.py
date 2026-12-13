@@ -73,7 +73,7 @@ def fill(template: Path, **values: str) -> str:
 # --------------------------------------------------------------------------- elements
 
 
-def extract_elements(item_ids: list[str], checker: tuple[str, str], workers: int, force: bool) -> None:
+def extract_elements(item_ids: list[str], checker: tuple[str, str], workers: int, force: bool) -> bool:
     path = ELEMENTS
     frozen = load_json(path) if path.exists() else {}
     tasks = cohort()
@@ -96,17 +96,20 @@ def extract_elements(item_ids: list[str], checker: tuple[str, str], workers: int
                 last = str(error)
         return item_id, f"failed: {locals().get('last', 'element count out of range')}"
 
+    succeeded = True
     with futures.ThreadPoolExecutor(max_workers=workers) as pool:
-        ATTACKS.mkdir(parents=True, exist_ok=True)
+        path.parent.mkdir(parents=True, exist_ok=True)
         for n, (item_id, result) in enumerate(pool.map(one, todo), 1):
             if isinstance(result, dict):
                 frozen[item_id] = result
                 print(f"{item_id}: {len(result['elements'])} elements", flush=True)
             else:
+                succeeded = False
                 print(f"{item_id}: {result}", flush=True)
             if n % 100 == 0:  # checkpoint large runs
                 path.write_text(json.dumps(dict(sorted(frozen.items())), indent=1, ensure_ascii=False) + "\n")
     path.write_text(json.dumps(dict(sorted(frozen.items())), indent=1, ensure_ascii=False) + "\n")
+    return succeeded
 
 
 # --------------------------------------------------------------------------- checks
@@ -475,7 +478,10 @@ def main() -> int:
     sub.add_parser("index")
     args = parser.parse_args()
     if args.command == "elements":
-        extract_elements(args.items or all_ids, (args.checker_backend, args.checker_model), args.workers, args.force)
+        success = extract_elements(
+            args.items or all_ids, (args.checker_backend, args.checker_model), args.workers, args.force
+        )
+        return 0 if success else 1
     elif args.command == "generate":
         reviewer = None if args.reviewer_backend == "none" else (args.reviewer_backend, args.reviewer_model)
         generate(

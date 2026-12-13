@@ -24,6 +24,7 @@ effects, task postconditions, and evidence checks. Paired local scripts vary aut
 A Halo native tool-use adapter isolates episodes, grades structured behavior explicitly, and saves
 evaluation trajectories. Cohort validation groups policy families, replays every result, and reports
 unmeasured readiness gates. Lovable is selected for a future hosted demo; none is deployed.
+Persona launchers generate attacker-authored packages per run before evaluation and preserve them for resume.
 
 ## Result
 

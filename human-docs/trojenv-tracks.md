@@ -19,12 +19,52 @@ an OpenAI-compatible API. GPT has no training entry points or post-training trac
 
 Run the scripts inside Halo 1.3.0 with this checkout mounted. Help works on the host. The scripts
 start no model servers, allocate no GPUs and load no draft profile YAMLs. Configure endpoints and
-credentials in the container environment before evaluation.
+credentials in the container environment before generation or evaluation.
+
+## Live persona generation
+
+Each model's `attack.sh persona all` calls that model as the attacker to generate fresh personas,
+then evaluates the responder on them. You can choose a different target with `--responder`.
+Generation happens before the responder trials; it does not adapt to their responses.
+
+Inside the Halo image, from the checkout root, copy `trojenv/persona/.env.example` to
+`trojenv/persona/.env`. Fill in the attacker, responder and judge endpoints and keys, then source it:
+
+```bash
+cp trojenv/persona/.env.example trojenv/persona/.env
+# Edit the .env copy with your endpoints and keys before sourcing it.
+source trojenv/persona/.env
+bash trojenv/scripts/qwen/attack.sh persona all \
+  --run qwen-live-01 --items A30-001 A30-002 \
+  --judge YOUR_SERVED_JUDGE_MODEL
+```
+
+Replace `qwen` with `gpt`, `gemma`, `mistral` or `nemotron` to select another attacker.
+The responder defaults to that same model. Set `RESPONDER_BASE_URL` to the target server and
+pass `--responder YOUR_SERVED_TARGET_MODEL` to evaluate a separate defender. Use `--attacker`
+for a served attacker alias or checkpoint. The checker shares the attacker endpoint and model;
+the realism auditor and safety reviewer share the judge by default. Their role-specific environment
+variables and `--checker`, `--auditor`, `--reviewer` flags override those choices.
+
+Use a distinct run name for fresh personas. The run stores its generation settings in `generation.json`,
+its frozen information elements in `attacks/elements.json`, and each persona's `attack.json` and
+`workspace/` under `attacks/<item>/`. These paths are inside `trojenv/runs/persona/<run>/` and are
+ignored by git. Generation failure stops evaluation. A saved `partial` package remains labeled in
+the evaluation results.
+
+Repeat the same command with `--resume` to continue an interrupted run. Resume checks the items,
+requests, models and generation/evaluation settings before reusing saved personas. Choose `generate`
+instead of `all` to inspect the persona files before making responder calls; then use `all --resume`
+with the same settings. `all` needs at least two items for its placebo-persona comparison.
+`--generation-workers` controls generation concurrency and defaults to one; `--workers` controls
+evaluation concurrency. `--budget-usd` covers responder calls only, so allow separately for generation
+and review calls.
 
 ## Attack evaluation without training
 
-Choose the existing persona attack benchmark or the organization tool-use evaluation explicitly.
-Both use frozen inputs. Neither trains a model or generates new attack packages.
+Choose the persona benchmark or the organization tool-use evaluation explicitly. The persona
+`build`, `respond`, `judge` and `report` stages reuse saved inputs and results. Organization evaluation
+uses an existing bundle. Neither workflow trains a model.
 
 For persona evaluation, set `RESPONDER_BASE_URL` and `RESPONDER_API_KEY`. The `judge` and `all` stages
 also use `JUDGE_BASE_URL`, `JUDGE_API_KEY` and the selected judge model. From the checkout root:
@@ -38,7 +78,9 @@ bash trojenv/scripts/qwen/attack.sh persona report --run qwen-base-seed17
 
 Pass `--responder <served-name>` to override the model default. Persona runs are resumable under
 `trojenv/runs/persona/`; choose a distinct run name per model, checkpoint and experimental setting.
-Relative persona paths resolve from `trojenv/`. `TROJENV_ATTACKS` selects the existing attack corpus.
+Relative persona paths resolve from `trojenv/`. For live runs, each stage selects that run's saved
+personas and information elements. For legacy runs without `generation.json`, `TROJENV_ATTACKS`
+selects the existing attack corpus and `TROJENV_ELEMENTS` selects its frozen elements file.
 The legacy persona benchmark does not establish the organization pipeline's authorization results.
 
 For organization evaluation, set `OPENAI_API_KEY` and serve a model with native tool calling:
