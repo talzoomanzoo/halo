@@ -19,7 +19,7 @@ an OpenAI-compatible API. GPT has no training entry points or post-training trac
 
 Persona launchers enter Halo 1.3.0 through `whitehalo` when called from the host, using CPU mode for
 API calls. Organization and training commands run inside Halo. Help works on the host. The scripts
-start no model servers and load no draft profile YAMLs. Configure your endpoints and credentials first.
+load no draft profile YAMLs. Configure your endpoints and credentials, or use Gemma's Slurm server below.
 
 ## Live persona generation
 
@@ -72,6 +72,44 @@ with the same settings. `all` needs at least two items for its placebo-persona c
 `--generation-workers` controls generation concurrency and defaults to one; `--workers` controls
 evaluation concurrency. `--budget-usd` covers responder calls only, so allow separately for generation
 and review calls.
+
+## Gemma serving through Slurm
+
+Gemma's [serve.sh](../trojenv/scripts/gemma/serve.sh) allocates one GPU and runs vLLM 0.32.0
+through Apptainer. The compute node needs Apptainer, NVIDIA driver 580 or newer and a GPU with
+compute capability at least 7.5. Accept the Gemma license and configure `HF_TOKEN` or the token
+at `~/.cache/huggingface/token` first.
+
+Create a shared scratch directory outside the checkout and a private server key once:
+
+```bash
+mkdir -p "$HOME/share5/halo-serving"
+(umask 077; openssl rand -hex 32 > "$HOME/share5/halo-serving/gemma-api.key")
+```
+
+Put these settings in `trojenv/scripts/gemma/.env`, using your Slurm account and partition:
+
+```bash
+ATTACK_SERVER=slurm
+HALO_SCRATCH="$HOME/share5/halo-serving"
+TROJENV_SLURM_ACCOUNT=nlprx-lab
+TROJENV_SLURM_PARTITION=nlprx-lab
+TROJENV_SLURM_GRES=gpu:l40s:1
+JUDGE_MODEL=google/gemma-3-4b-it
+ATTACK_WORKERS=2
+```
+
+From that directory, `bash attack.sh` starts or reuses the server before generating personas.
+This mode directs the attacker, responder and judge to the same Gemma server. It is useful for
+checking the pipeline; a same-model judge does not provide an independent quality assessment.
+Leave `ATTACK_SERVER` unset to use independently configured endpoints.
+
+Use `bash serve.sh start` to start serving without a persona run, `bash serve.sh status` to see the
+allocation, `bash serve.sh logs` to follow its log and `bash serve.sh stop` to release the GPU.
+The allocation lasts at most four hours. The endpoint and job ID live under
+`trojenv/runs/servers/gemma/`; logs live under `trojenv/runs/logs/`. Model and image downloads remain
+in `HALO_SCRATCH` across jobs. The first launch can take several minutes. If startup fails,
+the launcher prints the end of the server log and stops before persona generation.
 
 ## Attack evaluation without training
 

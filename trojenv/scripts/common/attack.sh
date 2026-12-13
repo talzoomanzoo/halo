@@ -36,7 +36,7 @@ Default attacker and responder model: $model
 Live personas belong to runs/persona/NAME/attacks; a new run generates fresh personas.
 Persona paths resolve from trojenv; organization paths resolve from the checkout root.
 On the host, whitehalo pulls the Halo 1.3.0 image if missing and opens it in CPU mode for API calls.
-Servers and credentials must be configured separately.
+Gemma can allocate its server with ATTACK_SERVER=slurm; other endpoints are configured separately.
 HELP
     exit 0 ;;
   organization)
@@ -53,13 +53,30 @@ case "$stage" in
 esac
 project_root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd -P)
 repo_root=$(cd -- "$project_root/.." && pwd -P)
-for config in "$project_root/persona/.env" "$model_dir/.env"; do
-  if [[ -f $config ]]; then
-    set -a
-    source "$config"
-    set +a
-  fi
-done
+if [[ ${TROJENV_CONFIGURED:-0} != 1 ]]; then
+  for config in "$project_root/persona/.env" "$model_dir/.env"; do
+    if [[ -f $config ]]; then
+      set -a
+      source "$config"
+      set +a
+    fi
+  done
+fi
+if [[ ${ATTACK_SERVER:-} == slurm && ${HALO_IN_CONTAINER:-0} != 1 && ! -f /etc/cuda_arch ]]; then
+  case "$stage" in
+    generate|all|respond|judge)
+      bash "$model_dir/serve.sh" start
+      read -r endpoint < "$project_root/runs/servers/$(basename -- "$model_dir")/endpoint.txt"
+      : "${HALO_SCRATCH:?Set HALO_SCRATCH for the Slurm server}"
+      key_file=${TROJENV_VLLM_KEY_FILE:-$HALO_SCRATCH/gemma-api.key}
+      key=$(cat "$key_file")
+      for role in ATTACKER RESPONDER JUDGE; do
+        export "${role}_BASE_URL=$endpoint" "${role}_API_KEY=$key"
+      done
+      export JUDGE_MODEL=${JUDGE_MODEL:-$model}
+      ;;
+  esac
+fi
 if [[ ${HALO_IN_CONTAINER:-0} != 1 && ! -f /etc/cuda_arch ]]; then
   launcher=${TROJENV_WHITEHALO:-whitehalo}
   if ! command -v "$launcher" >/dev/null 2>&1; then
@@ -68,7 +85,7 @@ if [[ ${HALO_IN_CONTAINER:-0} != 1 && ! -f /etc/cuda_arch ]]; then
   fi
   env_file=$(mktemp)
   trap 'rm -f "$env_file"' EXIT
-  printf '%s\n' 'HALO_IN_CONTAINER=1' > "$env_file"
+  printf '%s\n' 'HALO_IN_CONTAINER=1' 'TROJENV_CONFIGURED=1' > "$env_file"
   options=(--repo "$repo_root" --gpus cpu --scratch "${HALO_SCRATCH:-none}"
     --image "${TROJENV_HALO_IMAGE:-public.ecr.aws/whitecircle/halo:hopper-1.3.0}"
     --auto-pull --env-file "$env_file")
