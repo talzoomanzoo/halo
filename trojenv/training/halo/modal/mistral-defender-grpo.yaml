@@ -1,0 +1,38 @@
+# Modal 1x H200 Defender Offline GRPO — mistralai/Ministral-3-3B-Instruct-2512-BF16 (ft-mistral)
+# Pass `--adapter mistral-defender-sft` to modal_halo.py to start from this model's SFT checkpoint.
+# IMPORTANT: Dataset MUST be on-policy rollouts sampled from THIS model (mistral-defender-grpo-r1.halo.jsonl),
+# NEVER Qwen rollouts on non-Qwen models!
+# Ministral 3 dense mistral3 composite. NEVER set text_only_model: true (refused by Halo). Liger has no applier so use_liger_kernel: false. Full FT on 1x H200 avoids LoRA vision-tower targeting.
+model_name_or_path: mistralai/Ministral-3-3B-Instruct-2512-BF16
+attn_implementation: sdpa
+use_liger_kernel: false
+
+dataset:
+- data/mistral-defender-grpo-r1.halo.jsonl
+test_size: 0.05
+loss_type: dapo
+kl_beta: 0.0
+per_device_train_batch_size: 1
+per_device_eval_batch_size: 1
+gradient_accumulation_steps: 16
+gradient_checkpointing: true
+gradient_checkpointing_kwargs:
+  use_reentrant: false
+num_train_epochs: 1.0
+learning_rate: 2.0e-06
+weight_decay: 0.01
+lr_scheduler_type: cosine
+warmup_steps: 2
+max_prompt_length: 5120
+max_completion_length: 1024
+use_peft: false
+
+output_dir: checkpoints/mistral-defender-grpo-r1
+save_strategy: epoch
+save_total_limit: 1
+save_only_model: true
+eval_strategy: epoch
+logging_steps: 1
+report_to: none
+remove_unused_columns: false
+generate_eval_examples: false

@@ -11,11 +11,15 @@ import os
 import shlex
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 import modal
 
 PROJECT = Path(__file__).resolve().parents[1]
+if str(PROJECT) not in sys.path:
+    sys.path.insert(0, str(PROJECT))
+from training.preflight import preflight_validate  # noqa: E402
 SOURCE = Path("/opt/trojenv-halo")
 STORAGE = Path("/mnt/halo")
 
@@ -129,14 +133,47 @@ def train(
 
 
 @app.local_entrypoint()
-def main(method: str, config: str, data: str, name: str, adapter: str = "", overrides: str = "") -> None:
-    files = {}
+def main(
+    method: str,
+    config: str,
+    data: str,
+    name: str,
+    adapter: str = "",
+    overrides: str = "",
+    preflight_only: bool = False,
+    allow_offpolicy: bool = False,
+) -> None:
+    data_paths: list[Path] = []
+    files: dict[str, str] = {}
     for value in data.split(","):
         if not value.strip():
             continue
         path = PROJECT / value.strip()
         if path.name in files:
             raise ValueError(f"Duplicate uploaded dataset filename: {path.name}")
-        files[path.name] = path.read_text()
-    final = train.remote(method, (PROJECT / config).read_text(), files, name, shlex.split(overrides), adapter or None)
+        data_paths.append(path)
+        files[path.name] = path.read_text(encoding="utf-8")
+
+    config_text = (PROJECT / config).read_text(encoding="utf-8")
+    parsed_overrides = shlex.split(overrides)
+    check = preflight_validate(
+        method=method,
+        config_text=config_text,
+        data_paths=data_paths,
+        adapter=adapter or None,
+        overrides=parsed_overrides,
+        allow_offpolicy=allow_offpolicy,
+    )
+    for warning in check["warnings"]:
+        print(f"[PREFLIGHT WARN] {warning}", flush=True)
+    if not check["ok"]:
+        for error in check["errors"]:
+            print(f"[PREFLIGHT ERROR] {error}", flush=True)
+        raise SystemExit("Modal pre-flight checks failed. Fix the errors above before launching GPU training.")
+    print(f"[PREFLIGHT PASS] family={check['family']} model={check['model']} files={len(data_paths)}", flush=True)
+    if preflight_only:
+        print("Preflight-only mode requested; skipping Modal remote launch.", flush=True)
+        return
+
+    final = train.remote(method, config_text, files, name, parsed_overrides, adapter or None)
     print("checkpoint at volume path", final)

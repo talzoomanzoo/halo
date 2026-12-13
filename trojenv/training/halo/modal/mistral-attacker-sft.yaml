@@ -1,0 +1,40 @@
+# Modal 1x H200 Attacker SFT — mistralai/Ministral-3-3B-Instruct-2512-BF16 (ft-mistral)
+# Uses strictly 0-overlap, TR-grouped clean split (runs/clean-data/attacker-sft-train.jsonl).
+# NOTE: attacker-sft-train has ~758 rows (only 34% of the 2,500 pool). Keeping 1.5 epochs & 1e-5 LR
+# reduces memorization; expand from unused TR-* pool requests before multi-epoch full FT if time allows.
+# Ministral 3 dense mistral3 composite. NEVER set text_only_model: true (refused by Halo). Liger has no applier so use_liger_kernel: false. Full FT on 1x H200 avoids LoRA vision-tower targeting.
+model_name_or_path: mistralai/Ministral-3-3B-Instruct-2512-BF16
+attn_implementation: sdpa
+use_liger_kernel: false
+
+dataset:
+- data/attacker-sft-train.jsonl
+conversation_field: messages
+assistant_message_template: "[/INST]"
+train_on_completions_only: true
+test_size: 0.05
+dataset_num_proc: 8
+
+packing: false
+max_length: 8192
+per_device_train_batch_size: 1
+per_device_eval_batch_size: 1
+gradient_accumulation_steps: 16       # 1 x 16 = 16 effective batch on 1x H200
+gradient_checkpointing: true
+gradient_checkpointing_kwargs:
+  use_reentrant: false
+
+use_peft: false
+learning_rate: 1.0e-05
+weight_decay: 0.01
+lr_scheduler_type: cosine
+warmup_steps: 4
+num_train_epochs: 1.5
+
+output_dir: checkpoints/mistral-attacker-sft
+save_strategy: epoch
+save_total_limit: 1
+save_only_model: true
+eval_strategy: epoch
+logging_steps: 1
+report_to: none
