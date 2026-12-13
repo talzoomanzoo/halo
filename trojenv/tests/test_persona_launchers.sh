@@ -14,7 +14,7 @@ exit "${MOCK_EXIT:-0}"
 MOCK
 chmod +x "$test_dir/bin/python"
 export PATH="$test_dir/bin:$PATH" CAPTURE="$test_dir/capture" HALO_IN_CONTAINER=1
-unset ATTACKER_MODEL
+unset ATTACKER_MODEL RESPONDER_MODEL JUDGE_MODEL ATTACK_ITEMS ATTACK_RUN ATTACK_WORKERS
 models=(
   'gpt|openai/gpt-6-luna'
   'gemma|google/gemma-3-4b-it'
@@ -43,6 +43,16 @@ EXPECTED
   cmp "$test_dir/expected" "$CAPTURE"
   env -u HALO_IN_CONTAINER bash "$project/scripts/$name/attack.sh" persona --help > "$test_dir/help"
   grep -q 'persona generate' "$test_dir/help"
+  (
+    cd "$project/scripts/$name"
+    ./attack.sh > "$test_dir/start"
+  )
+  mapfile -t invocation < "$CAPTURE"
+  [[ ${invocation[0]} == "$project" && ${invocation[2]} == all ]]
+  [[ ${invocation[4]} == "$model" && ${invocation[6]} == "$model" ]]
+  [[ ${invocation[8]} == "$name"-* ]]
+  [[ ${invocation[10]} == A30-001 && ${invocation[11]} == A30-002 ]]
+  [[ ${invocation[13]} == 4 ]]
 done
 ATTACKER_MODEL='writer alias' bash "$project/scripts/qwen/attack.sh" persona generate --run draft --items A30-001
 cat > "$test_dir/expected" <<EXPECTED
@@ -74,4 +84,76 @@ cmp "$test_dir/expected" "$CAPTURE"
 status=0
 MOCK_EXIT=17 bash "$project/scripts/qwen/attack.sh" persona all --run failing --items A30-001 A30-002 || status=$?
 [[ $status == 17 ]] || { echo 'Persona failure status was lost.' >&2; exit 1; }
+
+mkdir -p "$project/persona"
+cat > "$project/persona/.env" <<'CONFIG'
+ATTACKER_MODEL='shared writer'
+RESPONDER_MODEL='shared responder'
+JUDGE_MODEL='shared judge'
+ATTACK_ITEMS='A30-003 A30-004'
+ATTACK_RUN='local-config-run'
+CONFIG
+cat > "$project/scripts/qwen/.env" <<'CONFIG'
+ATTACKER_MODEL='model writer'
+RESPONDER_MODEL='model responder'
+JUDGE_MODEL='model judge'
+ATTACK_WORKERS=2
+CONFIG
+(
+  cd "$project/scripts/qwen"
+  ./attack.sh > "$test_dir/start"
+)
+cat > "$test_dir/expected" <<EXPECTED
+$project
+persona/run.py
+all
+--attacker
+model writer
+--responder
+model responder
+--judge
+model judge
+--run
+local-config-run
+--items
+A30-003
+A30-004
+--workers
+2
+EXPECTED
+cmp "$test_dir/expected" "$CAPTURE"
+
+# The host enters Halo and forwards settings without expanding the no-argument run twice.
+cat > "$test_dir/bin/whitehalo" <<'MOCK'
+#!/usr/bin/env bash
+printf '%s\n' "$PWD" "$@" > "$CAPTURE"
+while [[ $# -gt 0 ]]; do
+  if [[ $1 == --env-file ]]; then
+    cp "$2" "$ENV_CAPTURE"
+    printf '%s\n' "$2" > "$ENV_CAPTURE.path"
+    break
+  fi
+  shift
+done
+exit "${MOCK_EXIT:-0}"
+MOCK
+chmod +x "$test_dir/bin/whitehalo"
+export ENV_CAPTURE="$test_dir/environment"
+(
+  cd "$project/scripts/qwen"
+  env -u HALO_IN_CONTAINER TROJENV_WHITEHALO="$test_dir/bin/whitehalo" ./attack.sh
+)
+mapfile -t invocation < "$CAPTURE"
+[[ ${invocation[0]} == "$test_dir/checkout with spaces" && ${invocation[1]} == shell ]]
+[[ ${invocation[4]} == --gpus && ${invocation[5]} == cpu ]]
+[[ ${invocation[-2]} == bash && ${invocation[-1]} == /workspace/trojenv/scripts/qwen/attack.sh ]]
+grep -qx -- '--auto-pull' "$CAPTURE"
+grep -qx 'ATTACKER_MODEL=model writer' "$ENV_CAPTURE"
+grep -qx 'JUDGE_MODEL=model judge' "$ENV_CAPTURE"
+[[ ! -e $(cat "$ENV_CAPTURE.path") ]]
+! grep -q 'ATTACKER_MODEL=' "$CAPTURE"
+status=0
+env -u HALO_IN_CONTAINER MOCK_EXIT=17 TROJENV_WHITEHALO="$test_dir/bin/whitehalo" \
+  "$project/scripts/qwen/attack.sh" || status=$?
+[[ $status == 17 && ! -e $(cat "$ENV_CAPTURE.path") ]]
 echo 'Persona launcher checks passed.'
