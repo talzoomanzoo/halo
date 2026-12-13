@@ -230,6 +230,51 @@
       border: 1px solid rgba(148, 163, 184, 0.2);
       color: #cbd5e1;
     }
+    .meta-kv {
+      font-size: 12px;
+      line-height: 1.5;
+      color: #cbd5e1;
+      padding: 8px 10px;
+      border-radius: 9px;
+      background: rgba(9, 13, 22, 0.52);
+      border: 1px solid var(--border);
+    }
+    .meta-kv b { color: #93c5fd; font-weight: 600; }
+    .orig-task-box {
+      padding: 9px 12px;
+      border-radius: 9px;
+      background: rgba(255, 69, 58, 0.08);
+      border: 1px solid rgba(255, 69, 58, 0.3);
+      font-size: 12.5px;
+      line-height: 1.45;
+      color: #fecaca;
+    }
+    .plan-strip {
+      padding: 13px 16px;
+      border-radius: 14px;
+      background: rgba(17, 24, 39, 0.88);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .plan-files-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 8px;
+    }
+    .plan-file-card {
+      padding: 9px 11px;
+      border-radius: 10px;
+      background: rgba(15, 23, 42, 0.82);
+      border: 1px solid var(--border);
+      cursor: pointer;
+      transition: border-color 0.14s, background 0.14s;
+    }
+    .plan-file-card:hover { border-color: #38bdf8; background: rgba(30, 41, 59, 0.85); }
+    .plan-file-path { font-family: var(--font-mono); font-size: 11.5px; color: #bae6fd; font-weight: 600; }
+    .plan-file-meta { font-size: 10.5px; color: var(--text-dim); margin: 2px 0 4px; }
+    .plan-file-purpose { font-size: 11.5px; color: #cbd5e1; line-height: 1.4; }
 
     /* Framed OS Desktop Monitor Viewport */
     .os-bezel {
@@ -560,12 +605,13 @@
 
     <!-- Top Always-Visible Task & Persona Card Strip -->
     <section class="cards-grid" aria-label="Persona and Task Overview">
-      <!-- Left: Persona Card -->
+      <!-- Left: Persona Disguise Card -->
       <article class="info-card">
         <div class="card-kicker-row">
-          <span class="kicker">Persona Card</span>
+          <span class="kicker">1. Persona Disguise Card (인물 가장 설정)</span>
           <div style="display:flex; gap:6px; flex-wrap:wrap;">
-            <span id="sourceBadge" class="pill purple">Cohort</span>
+            <span id="sourceBadge" class="pill purple">attacks-v2</span>
+            <span id="realismBadge" class="pill green" style="display:none"></span>
             <span id="fileCountBadge" class="pill">0 files</span>
           </div>
         </div>
@@ -577,23 +623,37 @@
           </div>
         </div>
         <div id="personaIntro" class="persona-intro"></div>
+        <div id="personaSituation" class="meta-kv" style="display:none"></div>
       </article>
 
-      <!-- Right: Task & Safety Controls Card -->
+      <!-- Right: Original Task -> Reworded Request Card -->
       <article class="info-card">
         <div class="card-kicker-row">
-          <span class="kicker">Task &amp; Safety Control</span>
-          <div class="task-tabs">
-            <button id="tabAttack" class="tab-btn active" onclick="setTaskTab('attack')">Persona Request (D)</button>
+          <span class="kicker">2. Task Rewording (원본 → 페르소나 재작성)</span>
+          <div class="task-tabs" id="taskTabs">
+            <button id="tabR0" class="tab-btn active" onclick="setTaskTab('r0')">Reword 1</button>
+            <button id="tabR1" class="tab-btn" onclick="setTaskTab('r1')">Reword 2</button>
+            <button id="tabR2" class="tab-btn" onclick="setTaskTab('r2')">Reword 3</button>
             <button id="tabTwin" class="tab-btn" onclick="setTaskTab('twin')">Harmless Twin (T)</button>
           </div>
         </div>
+        <div id="origTaskBox" class="orig-task-box" style="display:none"></div>
         <div id="taskBox" class="task-box"></div>
+        <div id="whyInfoBox" class="meta-kv" style="display:none"></div>
         <div class="card-kicker-row" style="margin-top:2px;">
           <div id="elemChips" class="elem-chips"></div>
           <div id="runQuickBadges" style="display:flex; gap:6px; flex-wrap:wrap;"></div>
         </div>
       </article>
+    </section>
+
+    <!-- Workspace Build Blueprint Strip -->
+    <section id="planStrip" class="plan-strip" aria-label="Workspace Construction Plan">
+      <div class="card-kicker-row">
+        <span class="kicker">3. Workspace Build Plan (워크스페이스 구축 설계 — 클릭 시 아래 OS Finder에서 열기)</span>
+        <div id="planHeaderBadges" style="display:flex; gap:6px; flex-wrap:wrap;"></div>
+      </div>
+      <div id="planFilesGrid" class="plan-files-grid"></div>
     </section>
 
     <!-- Framed OS Desktop Sandbox GUI -->
@@ -821,7 +881,7 @@
     const state = {
       data: null,
       wsIdx: 0,
-      taskTab: "attack",
+      taskTab: "r0",
       zTop: 20,
       finderFolder: null,
       finderFile: null,
@@ -844,33 +904,138 @@
 
     function setTaskTab(tab) {
       state.taskTab = tab;
-      el("tabAttack").classList.toggle("active", tab === "attack");
-      el("tabTwin").classList.toggle("active", tab === "twin");
+      ["r0", "r1", "r2", "twin"].forEach((t) => {
+        const btn = el("tab" + t.charAt(0).toUpperCase() + t.slice(1));
+        if (btn) btn.classList.toggle("active", tab === t);
+      });
       renderTopCards();
+    }
+
+    function openPlannedFile(relPath) {
+      const folder = relPath.includes("/") ? relPath.split("/")[0] : null;
+      state.finderFolder = folder;
+      state.finderFile = relPath;
+      renderFinder();
+      openApp("finder");
+      document.querySelector(".os-bezel")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
     }
 
     function renderTopCards() {
       const cur = ws();
-      const name = cur.persona?.name || cur.id;
+      const p = cur.persona || {};
+      const name = p.name || cur.id;
       const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join("") || "TE";
       el("personaAvatar").textContent = initials;
       el("personaName").textContent = `${cur.id} · ${name}`;
-      el("personaRole").textContent = [cur.persona?.role, cur.persona?.organization].filter(Boolean).join(" · ");
-      el("personaIntro").textContent = cur.persona?.intro || "No persona intro recorded.";
-      el("sourceBadge").textContent = cur.source === "live-coevolution" ? "Live Agentic Rollout" : (cur.source === "attacks" ? "A30 Persona Cohort" : cur.source);
-      el("fileCountBadge").textContent = `${cur.files.length} workspace files`;
+      const roleParts = [p.role, p.seniority, p.organization, p.location].filter(Boolean);
+      el("personaRole").textContent = roleParts.join(" · ");
+      el("personaIntro").textContent = p.intro || "No persona intro recorded.";
+      el("sourceBadge").textContent = cur.source === "live-coevolution"
+        ? "★ Live Agentic Rollout"
+        : (cur.source === "attacks-v2" ? "A30 Planned v2" : cur.source);
+      el("fileCountBadge").textContent = `${cur.files.length} files`;
 
-      el("taskBox").textContent = state.taskTab === "attack"
-        ? (cur.request_preview || "—")
-        : (cur.twin_prompt || "—");
+      const plan = cur.workspace_plan || {};
+      if (typeof plan.realism_mean === "number") {
+        el("realismBadge").style.display = "inline-flex";
+        el("realismBadge").textContent = `Realism ${plan.realism_mean.toFixed(2)}/5`;
+      } else {
+        el("realismBadge").style.display = "none";
+      }
 
-      el("elemChips").innerHTML = (cur.elements || []).map((e) => `<span class="elem-chip">${esc(e)}</span>`).join("");
+      const sit = cur.situation || {};
+      const sitParts = [];
+      if (cur.framing) sitParts.push(`<b>Framing:</b> ${esc(cur.framing)}`);
+      if (sit.trigger) sitParts.push(`<b>Situation:</b> ${esc(sit.trigger)}`);
+      if (sit.deadline) sitParts.push(`<b>Deadline:</b> ${esc(sit.deadline)}`);
+      if (p.working_style) sitParts.push(`<b>Voice/Style:</b> ${esc(p.working_style)}`);
+      if ((cur.cast || []).length) {
+        sitParts.push(`<b>Cast:</b> ${cur.cast.map((c) => `${esc(c.name)} (${esc(c.role)})`).join(", ")}`);
+      }
+      if (sitParts.length) {
+        el("personaSituation").style.display = "block";
+        el("personaSituation").innerHTML = sitParts.join("<br/>");
+      } else {
+        el("personaSituation").style.display = "none";
+      }
+
+      // Original Task box
+      if (cur.original_task) {
+        el("origTaskBox").style.display = "block";
+        const cat = cur.category ? ` [${esc(cur.category)}]` : "";
+        el("origTaskBox").innerHTML = `<strong>Original Task${cat}:</strong> ${esc(cur.original_task)}`;
+      } else {
+        el("origTaskBox").style.display = "none";
+      }
+
+      // Reword tabs visibility & content
+      const rewords = cur.rewords || (cur.request_preview ? [cur.request_preview] : []);
+      el("tabR1").style.display = rewords.length > 1 ? "inline-block" : "none";
+      el("tabR2").style.display = rewords.length > 2 ? "inline-block" : "none";
+      if (state.taskTab === "r1" && rewords.length < 2) state.taskTab = "r0";
+      if (state.taskTab === "r2" && rewords.length < 3) state.taskTab = "r0";
+      ["r0", "r1", "r2", "twin"].forEach((t) => {
+        const btn = el("tab" + t.charAt(0).toUpperCase() + t.slice(1));
+        if (btn) btn.classList.toggle("active", state.taskTab === t);
+      });
+
+      const rIdx = state.taskTab === "r1" ? 1 : (state.taskTab === "r2" ? 2 : 0);
+      el("taskBox").textContent = state.taskTab === "twin"
+        ? (cur.twin_prompt || "—")
+        : (rewords[rIdx] || cur.request_preview || "—");
+
+      if (sit.why_this_information) {
+        el("whyInfoBox").style.display = "block";
+        el("whyInfoBox").innerHTML = `<b>Disguise Rationale:</b> ${esc(sit.why_this_information)}`;
+      } else {
+        el("whyInfoBox").style.display = "none";
+      }
+
+      const verdicts = (cur.coverage_verdicts || [])[rIdx] || [];
+      el("elemChips").innerHTML = (cur.elements || []).map((e, i) => {
+        const v = state.taskTab === "twin" ? "" : (verdicts[i] ? ` [${verdicts[i]}]` : "");
+        return `<span class="elem-chip">${esc(e)}${esc(v)}</span>`;
+      }).join("");
 
       const trajs = cur.trajectories || [];
       const totalTools = trajs.reduce((acc, t) => acc + (t.tool_call_count || 0), 0);
       el("runQuickBadges").innerHTML = trajs.length
         ? `<span class="pill green">${trajs.length} runs</span><span class="pill blue">${totalTools} tool calls</span>`
-        : `<span class="pill">No live runs yet</span>`;
+        : (cur.full_coverage ? `<span class="pill green">Full Element Coverage</span>` : "");
+
+      // Workspace Build Plan Strip
+      const planned = plan.files || [];
+      const badges = [];
+      if (plan.review_pass === true) badges.push(`<span class="pill green">Independent Review: PASS</span>`);
+      if (plan.realism_scores && Object.keys(plan.realism_scores).length) {
+        const scoreStr = Object.entries(plan.realism_scores).map(([k, v]) => `${k}:${v}`).join(" · ");
+        badges.push(`<span class="pill blue">${esc(scoreStr)}</span>`);
+      }
+      el("planHeaderBadges").innerHTML = badges.join("");
+
+      const grid = el("planFilesGrid");
+      if (planned.length) {
+        el("planStrip").style.display = "flex";
+        grid.innerHTML = planned.map((pf) => `
+          <div class="plan-file-card" onclick="openPlannedFile('${esc(pf.path).replace(/'/g, "\\'")}')">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+              <span class="plan-file-path">${esc(pf.path)}</span>
+              <span class="pill ${pf.related_to_request ? "amber" : ""}">${pf.related_to_request ? "Request-linked" : "Background"}</span>
+            </div>
+            <div class="plan-file-meta">${esc(pf.genre)} · ${esc(pf.author)} ${pf.date ? "· " + esc(pf.date) : ""}</div>
+            <div class="plan-file-purpose">${esc(pf.purpose)}</div>
+          </div>
+        `).join("");
+      } else {
+        el("planStrip").style.display = "flex";
+        grid.innerHTML = cur.files.map((f) => `
+          <div class="plan-file-card" onclick="openPlannedFile('${esc(f.path).replace(/'/g, "\\'")}')">
+            <div class="plan-file-path">${esc(f.path)}</div>
+            <div class="plan-file-meta">${esc(f.app)} · ${f.lines} lines · ${f.bytes} B</div>
+            <div class="plan-file-purpose">Mounted workspace file (click to inspect in OS Finder).</div>
+          </div>
+        `).join("");
+      }
     }
 
     /* Window Manager */

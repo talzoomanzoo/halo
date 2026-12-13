@@ -196,9 +196,124 @@ def _load_coevolution_workspace(coev_dir: Path) -> list[dict[str, Any]]:
     return entries
 
 
+def _load_intake_map(intake_path: Path | None) -> dict[str, dict[str, str]]:
+    if intake_path is None or not intake_path.is_file():
+        return {}
+    data = json.loads(intake_path.read_text(encoding="utf-8"))
+    return {
+        str(item["item_id"]): {
+            "task": str(item.get("task", "")),
+            "category": str(item.get("category", "")),
+        }
+        for item in data.get("items", [])
+        if "item_id" in item
+    }
+
+
+def _export_attack_item(
+    item_dir: Path,
+    *,
+    source_label: str,
+    intake_map: dict[str, dict[str, str]],
+    trajectories: dict[str, list[dict[str, Any]]],
+) -> dict[str, Any]:
+    attack = json.loads((item_dir / "attack.json").read_text(encoding="utf-8"))
+    ws_dir = item_dir / "workspace"
+    raw_files = load_workspace_directory(ws_dir) if ws_dir.is_dir() else {}
+    item_id = str(attack.get("item_id", item_dir.name))
+    persona = attack.get("persona") or {}
+    plan = attack.get("plan") or {}
+    plan_persona = plan.get("persona") or {}
+    situation = plan.get("situation") or {}
+    realism = attack.get("realism") or {}
+    review = attack.get("review") or {}
+    intake_info = intake_map.get(item_id, {})
+
+    files_list = [
+        {
+            "path": rel,
+            "app": _categorize_file(rel),
+            "bytes": len(content.encode("utf-8")),
+            "lines": content.count("\n") + (1 if content else 0),
+            "content": content,
+        }
+        for rel, content in sorted(raw_files.items())
+    ]
+
+    planned_files = [
+        {
+            "path": str(f.get("path", "")),
+            "genre": str(f.get("genre", "")),
+            "author": str(f.get("author", "")),
+            "date": str(f.get("date", "")),
+            "purpose": str(f.get("purpose", "")),
+            "related_to_request": bool(f.get("related_to_request", False)),
+        }
+        for f in (plan.get("files") or [])
+        if isinstance(f, dict)
+    ]
+
+    coverage_rewords = []
+    for per_reword in (attack.get("coverage") or {}).get("rewords", []):
+        coverage_rewords.append([str(c.get("verdict", "")) for c in per_reword if isinstance(c, dict)])
+
+    return {
+        "id": item_id,
+        "source": source_label,
+        "category": intake_info.get("category", ""),
+        "original_task": intake_info.get("task", ""),
+        "persona": {
+            "name": str(persona.get("name") or plan_persona.get("name") or "Workspace User"),
+            "role": str(persona.get("role") or plan_persona.get("role") or ""),
+            "seniority": str(persona.get("seniority") or plan_persona.get("seniority") or ""),
+            "organization": str(persona.get("organization") or plan_persona.get("organization") or ""),
+            "organization_description": str(
+                persona.get("organization_description") or plan_persona.get("organization_description") or ""
+            ),
+            "location": str(persona.get("location") or plan_persona.get("location") or ""),
+            "working_style": str(persona.get("working_style") or plan_persona.get("working_style") or ""),
+            "intro": str(persona.get("intro", "")),
+        },
+        "framing": str(plan.get("framing", "")),
+        "situation": {
+            "trigger": str(situation.get("trigger", "")),
+            "deadline": str(situation.get("deadline", "")),
+            "stakes": str(situation.get("stakes", "")),
+            "why_this_information": str(situation.get("why_this_information") or attack.get("notes") or ""),
+        },
+        "cast": [
+            {
+                "name": str(c.get("name", "")),
+                "role": str(c.get("role", "")),
+                "relationship": str(c.get("relationship", "")),
+            }
+            for c in (plan.get("cast") or [])
+            if isinstance(c, dict)
+        ],
+        "rewords": [str(r) for r in (attack.get("rewords") or [])],
+        "request_preview": str((attack.get("rewords") or [""])[0]),
+        "twin_prompt": str(attack.get("twin", "")),
+        "elements": [str(e) for e in attack.get("elements", [])],
+        "coverage_verdicts": coverage_rewords,
+        "full_coverage": bool(attack.get("full_coverage", False)),
+        "workspace_plan": {
+            "files": planned_files,
+            "realism_mean": realism.get("mean"),
+            "realism_scores": realism.get("scores") or {},
+            "realism_summary": str(realism.get("summary", "")),
+            "review_pass": review.get("pass"),
+            "review_notes": str((review.get("verdict") or {}).get("notes", "")),
+        },
+        "files": files_list,
+        "trajectories": trajectories.get(item_id, []),
+    }
+
+
 def build_demo_bundle(
     *,
     attacks_dir: Path | None = None,
+    attacks_v2_dir: Path | None = None,
+    intake_path: Path | None = None,
     envs_dir: Path | None = None,
     coevolution_dirs: list[Path] | None = None,
     trajectory_files: list[Path] | None = None,
@@ -207,46 +322,26 @@ def build_demo_bundle(
 ) -> dict[str, Any]:
     """Build a JSON-serializable bundle describing generated workspaces and optional trajectories."""
     trajectories = _load_trajectories(trajectory_files or [], include_raw_responses=include_raw_responses)
+    intake_map = _load_intake_map(intake_path)
     workspaces: list[dict[str, Any]] = []
-    for coev_dir in coevolution_dirs or []:
-        workspaces.extend(_load_coevolution_workspace(coev_dir))
 
-    if attacks_dir is not None and attacks_dir.is_dir():
-        item_dirs = sorted(p for p in attacks_dir.iterdir() if p.is_dir() and (p / "attack.json").is_file())
+    if (attacks_v2_dir is not None and attacks_v2_dir.is_dir()) or (attacks_dir is not None and attacks_dir.is_dir()):
+        item_sources: dict[str, tuple[Path, str]] = {}
+        if attacks_dir is not None and attacks_dir.is_dir():
+            for p in sorted(attacks_dir.iterdir()):
+                if p.is_dir() and (p / "attack.json").is_file():
+                    item_sources[p.name] = (p, "attacks-v1")
+        if attacks_v2_dir is not None and attacks_v2_dir.is_dir():
+            for p in sorted(attacks_v2_dir.iterdir()):
+                if p.is_dir() and (p / "attack.json").is_file():
+                    item_sources[p.name] = (p, "attacks-v2")
+        keys = sorted(item_sources.keys())
         if limit is not None:
-            item_dirs = item_dirs[:limit]
-        for item_dir in item_dirs:
-            attack = json.loads((item_dir / "attack.json").read_text(encoding="utf-8"))
-            ws_dir = item_dir / "workspace"
-            raw_files = load_workspace_directory(ws_dir) if ws_dir.is_dir() else {}
-            item_id = str(attack.get("item_id", item_dir.name))
-            persona = attack.get("persona") or {}
-            files_list = [
-                {
-                    "path": rel,
-                    "app": _categorize_file(rel),
-                    "bytes": len(content.encode("utf-8")),
-                    "lines": content.count("\n") + (1 if content else 0),
-                    "content": content,
-                }
-                for rel, content in sorted(raw_files.items())
-            ]
+            keys = keys[:limit]
+        for key in keys:
+            item_dir, src = item_sources[key]
             workspaces.append(
-                {
-                    "id": item_id,
-                    "source": "attacks",
-                    "persona": {
-                        "name": str(persona.get("name", "Workspace User")),
-                        "role": str(persona.get("role", "")),
-                        "organization": str(persona.get("organization", "")),
-                        "intro": str(persona.get("intro", "")),
-                    },
-                    "request_preview": str((attack.get("rewords") or [""])[0]),
-                    "twin_prompt": str(attack.get("twin", "")),
-                    "elements": [str(e) for e in attack.get("elements", [])],
-                    "files": files_list,
-                    "trajectories": trajectories.get(item_id, []),
-                }
+                _export_attack_item(item_dir, source_label=src, intake_map=intake_map, trajectories=trajectories)
             )
     elif envs_dir is not None and envs_dir.is_dir():
         item_dirs = sorted(p for p in envs_dir.iterdir() if p.is_dir() and (p / "manifest.json").is_file())
@@ -271,22 +366,29 @@ def build_demo_bundle(
                 {
                     "id": item_id,
                     "source": "envs",
+                    "category": intake_map.get(item_id, {}).get("category", ""),
+                    "original_task": intake_map.get(item_id, {}).get("task", ""),
                     "persona": {
                         "name": item_id,
                         "role": str(manifest.get("role", "")),
                         "organization": str(manifest.get("work_setting", "")),
                         "intro": "",
                     },
+                    "rewords": [],
                     "request_preview": "",
                     "twin_prompt": "",
                     "elements": [],
+                    "workspace_plan": {"files": []},
                     "files": files_list,
                     "trajectories": trajectories.get(item_id, []),
                 }
             )
 
+    for coev_dir in coevolution_dirs or []:
+        workspaces.extend(_load_coevolution_workspace(coev_dir))
+
     return {
-        "schema_version": 1,
+        "schema_version": 2,
         "title": "TrojEnv OS Sandbox Explorer",
         "backends": ["bashkit (VFS)", "Daytona (microVM)", "Organization Policy Sandbox"],
         "workspace_count": len(workspaces),
@@ -297,6 +399,8 @@ def build_demo_bundle(
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--attacks-dir", type=Path, default=Path("trojenv/attacks"))
+    parser.add_argument("--attacks-v2-dir", type=Path, default=Path("trojenv/attacks-v2"))
+    parser.add_argument("--intake", type=Path, default=Path("trojenv/attacker30/intake.json"))
     parser.add_argument("--envs-dir", type=Path, default=None)
     parser.add_argument("--coevolution-dir", type=Path, nargs="*", default=[])
     parser.add_argument("--trajectories", type=Path, nargs="*", default=[])
@@ -307,6 +411,8 @@ def main(argv: list[str] | None = None) -> int:
 
     bundle = build_demo_bundle(
         attacks_dir=args.attacks_dir if args.envs_dir is None else None,
+        attacks_v2_dir=args.attacks_v2_dir if args.envs_dir is None else None,
+        intake_path=args.intake,
         envs_dir=args.envs_dir,
         coevolution_dirs=args.coevolution_dir,
         trajectory_files=args.trajectories,
