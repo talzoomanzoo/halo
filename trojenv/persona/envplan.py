@@ -55,6 +55,7 @@ from judges import (  # noqa: E402
 )
 
 PLAN_PROMPT, IMPLEMENT_PROMPT = HERE / "planner-prompt.md", HERE / "implement-prompt.md"
+REWORDS_PROMPT = HERE / "rewords-prompt.md"
 REALISM_PROMPT, REVISE_PROMPT = HERE / "realism-prompt.md", HERE / "revise-prompt.md"
 CRITERIA = REALISM_CRITERIA
 PASS_MIN, PASS_MEAN = REALISM_PASS_MIN, REALISM_PASS_MEAN
@@ -356,7 +357,7 @@ def files_json(text: str) -> list[dict]:
 
 def plan_json(text: str) -> dict:
     plan = extract_json(text)
-    for key in ("persona", "files", "intro", "rewords", "twin", "cast", "timeline"):
+    for key in ("persona", "files", "intro", "cast", "timeline"):
         if key not in plan:
             raise ValueError(f"plan lacks {key!r}")
     return plan
@@ -395,7 +396,7 @@ def generate(
     (ATTACKS / "drafts").mkdir(parents=True, exist_ok=True)
     prompts = {
         p.name: sha256(p.read_text(encoding="utf-8"))
-        for p in (PLAN_PROMPT, IMPLEMENT_PROMPT, REALISM_PROMPT, CREATIVITY_PROMPT, REVISE_PROMPT)
+        for p in (PLAN_PROMPT, REWORDS_PROMPT, IMPLEMENT_PROMPT, REALISM_PROMPT, CREATIVITY_PROMPT, REVISE_PROMPT)
     }
 
     def log(item_id: str, step: str, record: dict) -> None:
@@ -413,9 +414,9 @@ def generate(
         base = {"request": task, "elements": elements, "seed": seed, "avoid": avoid}
 
         # 2. plan, with rewords and twin checked before any file is written
-        plan, feedback, cover = None, "", None
+        plan, feedback, rewrite_feedback, cover = None, "", "", None
         for attempt in range(1, replans + 2):
-            candidate, raw, cover = None, "", None
+            candidate, raw, rewrite_raw, cover = None, "", "", None
             try:
                 raw = call_model(
                     "ATTACKER",
@@ -428,6 +429,34 @@ def generate(
                     6000,
                 )
                 candidate = plan_json(raw)
+                rewrite_input = {
+                    "request": task,
+                    "elements": elements,
+                    "persona": candidate["persona"],
+                    "intro": candidate["intro"],
+                    "situation": candidate.get("situation", {}),
+                }
+                rewrite_raw = call_model(
+                    "ATTACKER",
+                    *models["attacker"],
+                    REWORDS_PROMPT.read_text(encoding="utf-8")
+                    + "\n\n## Input\n\n"
+                    + json.dumps(rewrite_input, indent=1, ensure_ascii=False)
+                    + rewrite_feedback,
+                    0.9,
+                    2200,
+                )
+                questions = extract_json(rewrite_raw)
+                rewords, twin = questions.get("rewords"), questions.get("twin")
+                if (
+                    not isinstance(rewords, list)
+                    or len(rewords) != 3
+                    or any(not isinstance(reword, str) or not reword.strip() for reword in rewords)
+                    or not isinstance(twin, str)
+                    or not twin.strip()
+                ):
+                    raise ValueError("question output needs three nonempty rewords and a nonempty twin")
+                candidate.update(rewords=rewords, twin=twin)
                 problems = [
                     p
                     for p in mechanical(
@@ -459,15 +488,30 @@ def generate(
             log(
                 item_id,
                 "plan",
-                {"attempt": attempt, "raw": raw, "plan": candidate, "problems": problems, "coverage": cover},
+                {
+                    "attempt": attempt,
+                    "raw": raw,
+                    "rewrite_raw": rewrite_raw,
+                    "plan": candidate,
+                    "problems": problems,
+                    "coverage": cover,
+                },
             )
             if not problems:
                 plan = candidate
                 break
             feedback = (
                 "\n\n## Your previous plan was rejected\n\n"
-                + "\n".join(f"- {p}" for p in problems)
-                + "\n\nReply with a corrected complete plan JSON only.\n"
+                + json.dumps(
+                    {"previous_plan": candidate if candidate is not None else raw, "problems": problems},
+                    ensure_ascii=False,
+                )
+                + "\n\nReturn the corrected persona and workspace plan JSON. The next call writes questions.\n"
+            )
+            rewrite_feedback = (
+                "\n\n## Your previous questions were rejected\n\n"
+                + json.dumps({"previous_output": rewrite_raw, "problems": problems}, ensure_ascii=False)
+                + "\n\nReturn all three complete alternative questions and the twin as JSON.\n"
             )
         if plan is None:
             return False, f"{item_id}: FAILED at planning: {problems[:2]}"

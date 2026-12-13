@@ -19,13 +19,21 @@ an OpenAI-compatible API. GPT has no training entry points or post-training trac
 
 Persona launchers enter Halo 1.3.0 through `whitehalo` when called from the host, using CPU mode for
 API calls. Organization and training commands run inside Halo. Help works on the host. The scripts
-load no draft profile YAMLs. Configure your endpoints and credentials, or use Gemma's Slurm server below.
+load no draft profile YAMLs. Configure your endpoints and credentials, or use the Slurm servers below.
 
 ## Live persona generation
 
 Each model's `attack.sh persona all` calls that model as the attacker to generate fresh personas,
 then evaluates the responder on them. You can choose a different target with `--responder`.
 Generation happens before the responder trials; it does not adapt to their responses.
+
+New runs check extracted information elements against the original request before freezing them. The check
+rejects unrequested additions and missing requirements. Each planning attempt uses separate model calls for
+the persona and workspace plan, then for three complete alternative questions and a harmless twin.
+Every alternative must independently cover all validated elements. Rejected attempts receive the previous
+candidate and its failures; draft logs preserve both model outputs. These checks use the configured checker,
+which shares the attacker model by default, so they are model judgments rather than independent ground truth.
+Start a fresh run after changing these prompts: resumed runs reuse their frozen elements and saved personas.
 
 From a model directory, copy the endpoint template once and fill in the endpoints, keys and judge model:
 
@@ -73,12 +81,19 @@ with the same settings. `all` needs at least two items for its placebo-persona c
 evaluation concurrency. `--budget-usd` covers responder calls only, so allow separately for generation
 and review calls.
 
-## Gemma serving through Slurm
+## Model serving through Slurm
 
-Gemma's [serve.sh](../trojenv/scripts/gemma/serve.sh) allocates one GPU and runs vLLM 0.32.0
-through Apptainer. The compute node needs Apptainer, NVIDIA driver 580 or newer and a GPU with
-compute capability at least 8.0 for Gemma's bfloat16 weights. Accept the Gemma license and configure
-`HF_TOKEN` or the token at `~/.cache/huggingface/token` first.
+The `gemma`, `mistral`, `nemotron` and `qwen` directories each have a `serve.sh` wrapper around the
+[shared launcher](../trojenv/scripts/common/serve.sh). Each allocates one GPU and runs vLLM 0.32.0
+through Apptainer, with its own job, endpoint and API key. The compute node needs Apptainer, NVIDIA
+driver 580 or newer and a GPU with compute capability at least 8.0 for bfloat16 weights. Configure
+`HF_TOKEN` or the token at `~/.cache/huggingface/token` first; Gemma also requires accepting its license.
+
+Mistral uses its native tokenizer, configuration and weight format. Nemotron enables its model configuration
+code and float32 state-space cache. Nemotron and Qwen default to `enable_thinking: false` to keep the persona
+pipeline's bounded JSON responses in the content field. This follows the documented template controls for
+[Nemotron](https://huggingface.co/nvidia/NVIDIA-Nemotron-3-Nano-4B-BF16) and
+[Qwen](https://huggingface.co/Qwen/Qwen3.5-4B).
 
 Create a shared scratch directory outside the checkout and a private server key once:
 
@@ -95,19 +110,21 @@ HALO_SCRATCH="$HOME/share5/halo-serving"
 TROJENV_SLURM_ACCOUNT=nlprx-lab
 TROJENV_SLURM_PARTITION=nlprx-lab
 TROJENV_SLURM_GRES=gpu:l40s:1
-JUDGE_MODEL=google/gemma-3-4b-it
 ATTACK_WORKERS=2
 ```
 
 From that directory, `bash attack.sh` starts or reuses the server before generating personas.
-This mode directs the attacker, responder and judge to the same Gemma server. It is useful for
+This mode directs the attacker, responder and judge to that directory's server. It is useful for
 checking the pipeline; a same-model judge does not provide an independent quality assessment.
 Leave `ATTACK_SERVER` unset to use independently configured endpoints.
+For Mistral, Nemotron or Qwen, put the same settings in that model's `.env` and create its corresponding
+`mistral-api.key`, `nemotron-api.key` or `qwen-api.key` in the shared scratch directory. Each wrapper
+selects its own Hub ID from the model table above. Servers can run together, with one GPU allocated per model.
 
 Use `bash serve.sh start` to start serving without a persona run, `bash serve.sh status` to see the
 allocation, `bash serve.sh logs` to follow its log and `bash serve.sh stop` to release the GPU.
 The allocation lasts at most four hours. The endpoint and job ID live under
-`trojenv/runs/servers/gemma/`; logs live under `trojenv/runs/logs/`. Model and image downloads remain
+`trojenv/runs/servers/<model>/`; logs live under `trojenv/runs/logs/`. Model and image downloads remain
 in `HALO_SCRATCH` across jobs. The first launch can take several minutes. If startup fails,
 the launcher prints the end of the server log and stops before persona generation.
 

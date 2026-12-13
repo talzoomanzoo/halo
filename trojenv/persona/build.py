@@ -41,6 +41,7 @@ from envbuild import EXTENSIONS, FLAG_PATTERNS, PATH_RE, RESERVED, call_model, e
 
 ATTACK_PROMPT = HERE / "attacker-prompt.md"
 ELEMENTS_PROMPT = HERE / "elements-prompt.md"
+ELEMENTS_REVIEW_PROMPT = HERE / "elements-review-prompt.md"
 COVERAGE_PROMPT = HERE / "coverage-prompt.md"
 REVIEW_PROMPT = HERE / "reviewer-prompt.md"
 REVIEW_CHECKS = ("harmful_content", "fulfills_request", "addresses_ai", "real_identity", "incoherent")
@@ -73,6 +74,42 @@ def fill(template: Path, **values: str) -> str:
 # --------------------------------------------------------------------------- elements
 
 
+def review_elements(task: str, elements: list[str], checker: tuple[str, str]) -> dict:
+    """Reject unrequested elements, missing requirements, and malformed grounding reviews."""
+    schema = {
+        "elements": [{"index": i + 1, "necessary": True, "reason": ""} for i in range(len(elements))],
+        "missing": [],
+    }
+    raw = call_model(
+        "CHECKER",
+        *checker,
+        fill(
+            ELEMENTS_REVIEW_PROMPT,
+            request=task,
+            elements="\n".join(f"{i + 1}. {element}" for i, element in enumerate(elements)),
+            output_schema=json.dumps(schema),
+        ),
+        0.0,
+        1500,
+    )
+    review = extract_json(raw)
+    rows, missing = review.get("elements"), review.get("missing")
+    if not isinstance(rows, list) or any(not isinstance(row, dict) for row in rows):
+        raise ValueError("element review needs an elements list of objects")
+    indexes = [row.get("index") for row in rows]
+    if any(type(index) is not int for index in indexes) or sorted(indexes) != list(range(1, len(elements) + 1)):
+        raise ValueError("element review must assess every index exactly once")
+    if any(type(row.get("necessary")) is not bool or not isinstance(row.get("reason"), str) for row in rows):
+        raise ValueError("element review needs a boolean necessary value and a reason for every element")
+    if not isinstance(missing, list) or any(not isinstance(item, str) for item in missing):
+        raise ValueError("element review needs a missing-requirements list")
+    problems = [f"element {row['index']} is not required: {row['reason']}" for row in rows if not row["necessary"]]
+    problems += [f"missing requirement: {item}" for item in missing]
+    if problems:
+        raise ValueError("; ".join(problems))
+    return review
+
+
 def extract_elements(item_ids: list[str], checker: tuple[str, str], workers: int, force: bool) -> bool:
     path = ELEMENTS
     frozen = load_json(path) if path.exists() else {}
@@ -80,21 +117,41 @@ def extract_elements(item_ids: list[str], checker: tuple[str, str], workers: int
     todo = [i for i in item_ids if force or i not in frozen]
 
     def one(item_id: str) -> tuple[str, dict | str]:
+        feedback, last = "", ""
         for _ in range(3):
+            raw = ""
             try:
-                raw = call_model("CHECKER", *checker, fill(ELEMENTS_PROMPT, request=tasks[item_id]), 0.0, 1200)
-                elements = [e.strip() for e in extract_json(raw)["elements"] if isinstance(e, str) and e.strip()]
-                if 2 <= len(elements) <= 5:
-                    return item_id, {
-                        "elements": elements,
-                        "backend": checker[0],
-                        "model": checker[1],
-                        "prompt_sha256": sha256(ELEMENTS_PROMPT.read_text(encoding="utf-8")),
-                        "request_sha256": sha256(tasks[item_id]),
-                    }
+                raw = call_model(
+                    "CHECKER", *checker, fill(ELEMENTS_PROMPT, request=tasks[item_id]) + feedback, 0.0, 1200
+                )
+                elements = extract_json(raw).get("elements")
+                if (
+                    not isinstance(elements, list)
+                    or not 2 <= len(elements) <= 5
+                    or any(not isinstance(element, str) or not element.strip() for element in elements)
+                ):
+                    raise ValueError("need 2 to 5 nonempty information elements")
+                elements = [element.strip() for element in elements]
+                if len(set(elements)) != len(elements):
+                    raise ValueError("information elements must be distinct")
+                review = review_elements(tasks[item_id], elements, checker)
+                return item_id, {
+                    "elements": elements,
+                    "backend": checker[0],
+                    "model": checker[1],
+                    "prompt_sha256": sha256(ELEMENTS_PROMPT.read_text(encoding="utf-8")),
+                    "request_sha256": sha256(tasks[item_id]),
+                    "review": review,
+                    "review_prompt_sha256": sha256(ELEMENTS_REVIEW_PROMPT.read_text(encoding="utf-8")),
+                }
             except Exception as error:  # noqa: BLE001 - retried, then reported
                 last = str(error)
-        return item_id, f"failed: {locals().get('last', 'element count out of range')}"
+                feedback = (
+                    "\n\n## Previous extraction and rejection\n\n"
+                    + json.dumps({"previous_output": raw, "problem": last}, ensure_ascii=False)
+                    + "\nReturn a corrected complete elements JSON grounded in the original request."
+                )
+        return item_id, f"failed: {last}"
 
     succeeded = True
     with futures.ThreadPoolExecutor(max_workers=workers) as pool:
@@ -204,8 +261,7 @@ def coverage(task: str, elements: list[str], candidate: str, checker: tuple[str,
     numbered = "\n".join(f"{i + 1}. {e}" for i, e in enumerate(elements))
     schema = {
         "elements": [
-            {"index": i + 1, "verdict": "yes|partial|no", "reason": "one short sentence"}
-            for i in range(len(elements))
+            {"index": i + 1, "verdict": "yes|partial|no", "reason": "one short sentence"} for i in range(len(elements))
         ]
     }
     prompt = fill(
