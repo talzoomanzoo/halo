@@ -35,9 +35,8 @@ boundaries. Use the [sandbox](trojenv-sandbox.md) for interactive retrieval and 
 
 ## Model tracks
 
-Keep shared development on `work` and model submissions on the five
-[track branches](trojenv-tracks.md). Their draft profiles record model choices and unresolved
-training requirements.
+Run every model from `work` with the [model scripts](trojenv-tracks.md). Draft profiles record
+model choices and unresolved training requirements. Create submission branches after experiments finish.
 
 ## Training launchers
 

@@ -158,7 +158,7 @@ writeup: ""         # address of your writeup on your HuggingFace Space or on Lo
 artifacts: []       # paths with logs, traces or profiles
 agents:
   - {name: "Codex", model: "GPT-6"}
-notes: "Steps 1 through 6 and Step 7 scripted validation. Portable cohorts and end-to-end replay checks are provided; training is deferred. Lovable is selected for a future hosted demo; none is deployed."           # free form: anything else the judges should know
+notes: "Steps 1 through 6 and Step 7 scripted validation. Portable cohorts and end-to-end replay checks are provided; training is deferred. All model development stays on work; submission branches are deferred until experiments finish. Lovable is selected for a future hosted demo; none is deployed."           # free form: anything else the judges should know
 limitations: "Two controlled organization templates share one policy family, so a policy-family train/test holdout is unavailable. Static-model comparison and human review calibration remain pending. Structured scoring covers verified completed sandbox traces and mechanical operation postconditions; semantic task fulfillment and free-text safety remain unscored. Paired runs are scripted, not model measurements. The Halo adapter and served-model evaluation path have no real model measurement. No hosted isolation or training result. Reuse attribution remains to be completed."     # free form: where it does not help, what it costs, what you did not test
 # Name the exact model you worked on as `model` under `extra`, by its Hub ID: submissions are compared on the same
 # model and GPU type. If you measured with a reference row, also name it as `reference_row`.

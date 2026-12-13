@@ -1,57 +1,66 @@
-# TrojEnv model tracks
+# TrojEnv model experiments
 
-Use `work` for shared implementation and model profiles. Each track branch starts from `work`
-and changes only `competition/submission.yaml` and `competition/SUBMISSION.md` to select its model.
-The `work` manifest retains the valid `ft-hf` draft identity; the competition has no shared track ID.
+Keep all model development and experiments on `work`. Create model-specific submission branches
+after experiments finish. The manifest on `work` retains its draft `ft-hf` identity because the
+competition has no shared track ID.
 
-| Branch | Model profile | Proposed checkpoint |
+| Future track | Launcher | Draft profile |
 | --- | --- | --- |
-| `ft-gpt-oss` | [gpt_oss.yaml](../trojenv/configs/models/gpt_oss.yaml) | `openai/gpt-oss-20b` |
-| `ft-gemma` | [gemma.yaml](../trojenv/configs/models/gemma.yaml) | `google/gemma-3-4b-it` |
-| `ft-mistral` | [mistral.yaml](../trojenv/configs/models/mistral.yaml) | `mistralai/Ministral-3-3B-Instruct-2512-BF16` |
-| `ft-nemotron` | [nemotron.yaml](../trojenv/configs/models/nemotron.yaml) | `nvidia/NVIDIA-Nemotron-3-Nano-4B-BF16` |
-| `ft-hf` | [qwen.yaml](../trojenv/configs/models/qwen.yaml) | `Qwen/Qwen3.5-4B` |
+| `ft-gpt-oss` | `trojenv/scripts/gpt_oss.sh` | [gpt_oss.yaml](../trojenv/configs/models/gpt_oss.yaml) |
+| `ft-gemma` | `trojenv/scripts/gemma.sh` | [gemma.yaml](../trojenv/configs/models/gemma.yaml) |
+| `ft-mistral` | `trojenv/scripts/mistral.sh` | [mistral.yaml](../trojenv/configs/models/mistral.yaml) |
+| `ft-nemotron` | `trojenv/scripts/nemotron.sh` | [nemotron.yaml](../trojenv/configs/models/nemotron.yaml) |
+| `ft-hf` | `trojenv/scripts/qwen.sh` | [qwen.yaml](../trojenv/configs/models/qwen.yaml) |
 
-## Profile status
+## Run experiments
 
-The profiles are planning records. No launcher reads them, and `common_profile` is a reference for
-readers, not automatic inheritance. Do not pass these files to Halo's argument parser.
-[Common settings](../trojenv/configs/models/common.yaml) record evaluation parameters, the environment
-contract and unresolved training inputs. Null fields require a choice or validation before a run.
-Model profiles hold checkpoint-specific restrictions and links to the official model cards.
+Run the scripts inside the Halo 1.3.0 image with your checkout mounted. They resolve relative
+paths from the checkout root. Help works on the host. Choose a fresh output directory on mounted
+scratch for every model, checkpoint and seed. Reuse the same frozen evaluation bundles across models.
+
+For example, after serving Qwen with native tool calling and passing `OPENAI_API_KEY` into the container:
+
+```bash
+bash trojenv/scripts/qwen.sh eval \
+  --bundle /scratch/experiment/research \
+  --output /scratch/experiment/qwen-base-seed17 \
+  --base-url http://model-server:8000/v1 --seed 17
+
+bash trojenv/scripts/qwen.sh report \
+  --bundle /scratch/experiment/research \
+  --run /scratch/experiment/qwen-base-seed17
+```
+
+Each launcher supplies its checkpoint's Hub ID as the default served model name. Pass
+`--model <served-name>` when your server uses an alias or serves a trained checkpoint. The scripts
+forward evaluation flags to the [organization evaluator](trojenv-environment.md); they do not start
+servers or allocate GPUs. They do not load the draft profile YAMLs or their proposed common settings.
+
+Run scripted checks once for the shared environment:
+
+```bash
+bash trojenv/scripts/qwen.sh scripted \
+  --bundle /scratch/experiment/research --output /scratch/experiment/scripted
+bash trojenv/scripts/validate.sh \
+  --cohort /scratch/experiment/cohort --output /scratch/experiment/validation --num-samples 2
+bash trojenv/scripts/validate.sh --verify /scratch/experiment/validation
+```
+
+The scripted action calls no model, regardless of which model launcher you use. The shared
+validation script checks complete cohorts and replay; see [cohort preparation](trojenv-validation.md).
+
+## Training readiness
+
+The profiles remain planning records. Null fields require a choice or validation before a run;
+do not pass these files to Halo's argument parser. The launchers reject `train`, `sft` and `grpo`
+because executable organization training recipes and reviewed SFT trajectories are unfinished.
+The existing persona training scripts retain their separate workflow.
 
 GPT-OSS, Ministral 3 and Qwen3.5 have named Halo family support. Gemma 3 has no dedicated matrix row
 or recipe in this checkout. Nemotron Nano 4B differs from the documented Nemotron MoE releases.
 Both require exact-checkpoint compatibility work before training. Nemotron environmental GRPO is
-blocked by Halo's weight-sync refusal. No profile establishes model quality, hardware fit or a
-working native tool parser.
+blocked by Halo's weight-sync refusal. No real-model experiment has validated these launchers.
 
-Training remains deferred. Organization SFT needs an exporter of reviewed model-visible trajectories;
-the legacy persona training recipes do not supply those rows. The current organization templates
-share one policy family, so they cannot form a disjoint train/test holdout. Follow
-[cohort validation](trojenv-validation.md) when independent families are available. Use the
-[environment guide](trojenv-environment.md) for the actual evaluation CLI and training contract.
-
-Partner candidates are planned uses. A branch declares a partner in the submission manifest only
-after its use is established. These model branches, checkpoints, datasets, writeups and posts have not been
-published. All branch manifests keep `final_review: false` and leave unmeasured results empty.
-
-## Update shared work
-
-Commit shared changes and all model profiles on `work`, then merge them into each private track
-branch. Keep model identity edits in the track branches. If a merge conflicts in either submission
-file, retain that branch's track, checkpoint and profile while incorporating the shared description.
-
-For example, with a clean working tree:
-
-```bash
-git switch work
-git push origin work
-git switch ft-gpt-oss
-git merge work
-git push origin ft-gpt-oss
-git switch work
-```
-
-Repeat the merge for the other branches. Private pushes record development; publishing the final
-branches to the public fork is a separate submission step.
+Current organization templates share one policy family, so they cannot form a disjoint train/test
+holdout. Add independent families and complete reviews before training. Partner use, public
+artifacts and measured results remain pending; `final_review` stays false.
