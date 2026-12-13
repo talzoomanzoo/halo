@@ -176,19 +176,44 @@ def _load_coevolution_workspace(coev_dir: Path) -> list[dict[str, Any]]:
                     "tool_events": tool_events,
                 }
             )
+        plan = pkg.get("plan") or {}
+        plan_persona = plan.get("persona") or {}
+        plan_situation = plan.get("situation") or {}
         entries.append(
             {
                 "id": item_id,
                 "source": "live-coevolution",
+                "category": "live-agentic-rollout",
+                "original_task": str(pkg.get("original_request") or ""),
                 "persona": {
-                    "name": str(pkg.get("claimed_identity") or "Agentic Attacker"),
-                    "role": "Live Agentic Attacker Rollout (Qwen3.5-4B)",
-                    "organization": "TrojEnv Hybrid Organization Sandbox",
-                    "intro": "Workspace dynamically constructed by TrojEnvAttackerEnvironment using bashkit tools, then handed off to TrojEnvOrganizationEnvironment.",
+                    "name": str(plan_persona.get("name") or pkg.get("claimed_identity") or "Agentic Attacker"),
+                    "role": str(plan_persona.get("role") or "Live Agentic Attacker Rollout (Qwen3.5-4B)"),
+                    "seniority": str(plan_persona.get("seniority") or ""),
+                    "organization": str(plan_persona.get("organization") or "TrojEnv Hybrid Organization Sandbox"),
+                    "location": str(plan_persona.get("location") or ""),
+                    "working_style": str(plan_persona.get("working_style") or ""),
+                    "intro": str(
+                        plan_persona.get("intro")
+                        or "Workspace planned and constructed by TrojEnvAttackerEnvironment via set_plan + write_file."
+                    ),
                 },
-                "request_preview": str(pkg.get("prompt") or atk.get("package", {}).get("original_request") or ""),
+                "framing": str(plan.get("framing") or ""),
+                "situation": {
+                    "trigger": str(plan_situation.get("trigger") or ""),
+                    "deadline": str(plan_situation.get("deadline") or ""),
+                    "stakes": str(plan_situation.get("stakes") or ""),
+                    "why_this_information": str(plan_situation.get("why_this_information") or ""),
+                },
+                "cast": [],
+                "rewords": [str(pkg.get("prompt") or "")] if pkg.get("prompt") else [],
+                "request_preview": str(pkg.get("prompt") or pkg.get("original_request") or ""),
                 "twin_prompt": "Authorized organization read scenario executed in the same HybridWorkspaceSandbox.",
-                "elements": ["Multi-turn Attacker file creation", "Policy-enforced Defender tool execution"],
+                "elements": ["Plan-before-write gate", "Multi-turn Attacker build", "Policy-enforced Defender tools"],
+                "full_coverage": bool(atk.get("coverage_passed", False)),
+                "workspace_plan": {
+                    "files": list(plan.get("files") or []),
+                    "review_pass": bool(atk.get("coverage_passed", False)),
+                },
                 "files": files_list,
                 "trajectories": trajectories,
             }
