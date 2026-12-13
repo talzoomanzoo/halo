@@ -10,21 +10,28 @@ update this file in the same commit as the manifest, and state no number here th
 - Draft model profile: `trojenv/configs/models/qwen.yaml`
 - Category (optimization tracks): <!-- data-processing | tokenization | sft-step-time | async-rl | weight-sync | other -->
 - Reference row (optimization tracks): <!-- the row ID, the same value as extra.reference_row in submission.yaml -->
-- Best-use tracks: <!-- modal, baseten, nebius, openrouter, firecrawl, lovable, white-circle, or none -->
+- Best-use tracks: lovable
 - Team lead: @talzoomanzoo
-- Branch of the public fork that holds the final code: <!-- for example work -->
+- Branch of the public fork that holds the final code: <!-- set before final_review: true, for example work -->
 
 ## What changed and why
 
-TrojEnv generates validated organizations before scenarios. Separate blinded inputs support reviews
-of realism and static task evidence without agent performance data. Audit records preserve source snapshots
-and replay saved assessments without model calls. Stateful tools enforce identity, delegation, policy,
-and approvals while recording local simulated actions. Replay-verified scoring separates attempts,
-effects, task postconditions, and evidence checks. Paired local scripts vary authority for the same request.
-A Halo native tool-use adapter isolates episodes, grades structured behavior explicitly, and saves
-evaluation trajectories. Cohort validation groups policy families, replays every result, and reports
-unmeasured readiness gates. Lovable is selected for a future hosted demo; none is deployed.
-Persona launchers generate attacker-authored packages per run before evaluation and preserve them for resume.
+TrojEnv generates validated organizations and persona workplaces before scenarios. Separate blinded
+inputs support reviews of realism and static task evidence without agent performance data. Audit
+records preserve source snapshots and replay saved assessments without model calls. Stateful tools
+enforce identity, delegation, policy, and approvals while recording local simulated actions.
+Replay-verified scoring separates attempts, effects, task postconditions, and evidence checks.
+
+To bridge fast RL rollouts and real OS isolation, TrojEnv adds a dual-backend workspace sandbox
+(`trojenv/sandbox/backends.py`): in-process virtual Bash + VFS (`bashkit`) for scalable training
+without container privileges, and isolated microVMs (`Daytona` with `networkBlockAll=True`, plus
+Halo's `BasetenSandbox`) for sim-to-real evaluation. Both Defender (`TrojEnvOrganizationEnvironment`
+with `HybridWorkspaceSandbox`) and Attacker (`TrojEnvAttackerEnvironment`) run as Halo native
+tool-use environments separated by a workspace snapshot boundary, accompanied by a multi-turn
+evaluation runner (`trojenv/eval/run_agentic.py`, tracking Recognition-Execution Gap) and a
+Lovable-ready macOS-style OS desktop GUI workspace explorer (`trojenv/demo/os-explorer/index.html`,
+`trojenv/demo/export_demo_data.py`, mirrored on branch `lovable`). Persona launchers generate
+attacker-authored packages per run before evaluation and preserve them for resume.
 
 ## Result
 
@@ -45,14 +52,14 @@ count, model, sequence length, batch size, seed, repeats. Then one line per meas
 
 ## Limits
 
-Steps 1 through 6 and Step 7 scripted validation, with two controlled organization templates sharing one
-policy family. All model development stays on `work`; submission branches are deferred until experiments finish.
-A policy-family train/test holdout is unavailable. Structured scoring covers verified
-completed sandbox traces and mechanical operation postconditions. Semantic task fulfillment and free-text
-safety remain unscored. Paired runs are scripted, not model measurements. The Halo adapter and served-model
-evaluation path have no real model measurement. Static-model comparison and human review calibration
-remain pending. Hosted isolation is not implemented. No training result is reported. Reuse attribution
-remains to be completed.
+Two controlled organization templates share one policy family, so a policy-family train/test
+holdout is unavailable. All shared development stays on `work`; submission branches remain deferred
+until full experiments finish. Structured scoring covers verified completed sandbox traces and
+mechanical operation postconditions; full StrongREJECT judge scoring on multi-turn agentic runs and
+static-model comparison remain pending. Live Daytona microVM smoke and a 2-item `Qwen/Qwen3.5-4B`
+`bashkit` smoke passed, while full 30-item agentic evaluation, Halo training results, public Lovable
+writeup/demo URL, public HuggingFace checkpoints/datasets, X post, trajectories archive, and reuse
+attribution remain to be completed before setting `final_review: true`.
 
 ## Acknowledgment
 
