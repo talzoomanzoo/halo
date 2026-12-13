@@ -7,6 +7,7 @@ trap 'rm -rf "$test_dir"' EXIT
 project="$test_dir/checkout with spaces/trojenv"
 mkdir -p "$project" "$test_dir/bin"
 cp -R "$source_root/scripts" "$project/scripts"
+for model_config in "$project"/scripts/*/.env; do rm -f "$model_config"; done
 cat > "$test_dir/bin/python" <<'MOCK'
 #!/usr/bin/env bash
 printf '%s\n' "$PWD" "$@" > "$CAPTURE"
@@ -156,4 +157,30 @@ status=0
 env -u HALO_IN_CONTAINER MOCK_EXIT=17 TROJENV_WHITEHALO="$test_dir/bin/whitehalo" \
   "$project/scripts/qwen/attack.sh" || status=$?
 [[ $status == 17 && ! -e $(cat "$ENV_CAPTURE.path") ]]
+
+# Resolve the Slurm endpoint on the host and retain it across container entry.
+cat > "$project/scripts/gemma/serve.sh" <<'MOCK'
+#!/usr/bin/env bash
+mkdir -p "$MOCK_PROJECT/runs/servers/gemma"
+printf 'http://allocated-node:30001/v1\n' > "$MOCK_PROJECT/runs/servers/gemma/endpoint.txt"
+MOCK
+mkdir -p "$test_dir/scratch"
+printf 'private-test-key\n' > "$test_dir/scratch/gemma-api.key"
+cat > "$project/scripts/gemma/.env" <<'CONFIG'
+ATTACK_SERVER=slurm
+ATTACKER_BASE_URL=http://stale-endpoint/v1
+CONFIG
+env -u HALO_IN_CONTAINER MOCK_PROJECT="$project" HALO_SCRATCH="$test_dir/scratch" \
+  TROJENV_WHITEHALO="$test_dir/bin/whitehalo" bash "$project/scripts/gemma/attack.sh"
+grep -qx 'ATTACKER_BASE_URL=http://allocated-node:30001/v1' "$ENV_CAPTURE"
+grep -qx 'RESPONDER_BASE_URL=http://allocated-node:30001/v1' "$ENV_CAPTURE"
+grep -qx 'JUDGE_API_KEY=private-test-key' "$ENV_CAPTURE"
+grep -qx 'TROJENV_CONFIGURED=1' "$ENV_CAPTURE"
+! grep -q 'private-test-key' "$CAPTURE"
+cat > "$test_dir/bin/python" <<'MOCK'
+#!/usr/bin/env bash
+[[ $ATTACKER_BASE_URL == http://allocated-node:30001/v1 ]]
+MOCK
+TROJENV_CONFIGURED=1 ATTACKER_BASE_URL=http://allocated-node:30001/v1 \
+  bash "$project/scripts/gemma/attack.sh" persona generate --run test --items A30-001
 echo 'Persona launcher checks passed.'
