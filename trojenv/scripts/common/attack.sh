@@ -35,7 +35,7 @@ Usage: ./attack.sh [WORKFLOW arguments]
 Default attacker and responder model: $model
 Live personas belong to runs/persona/NAME/attacks; a new run generates fresh personas.
 Persona paths resolve from trojenv; organization paths resolve from the checkout root.
-On the host, whitehalo opens the Halo 1.3.0 image in CPU mode for API calls.
+On the host, whitehalo pulls the Halo 1.3.0 image if missing and opens it in CPU mode for API calls.
 Servers and credentials must be configured separately.
 HELP
     exit 0 ;;
@@ -63,7 +63,7 @@ done
 if [[ ${HALO_IN_CONTAINER:-0} != 1 && ! -f /etc/cuda_arch ]]; then
   launcher=${TROJENV_WHITEHALO:-whitehalo}
   if ! command -v "$launcher" >/dev/null 2>&1; then
-    echo 'Install whitehalo==1.3.0 and its Halo image, or run attack.sh inside Halo.' >&2
+    echo 'Install whitehalo==1.3.0, or run attack.sh inside Halo.' >&2
     exit 2
   fi
   env_file=$(mktemp)
@@ -71,7 +71,7 @@ if [[ ${HALO_IN_CONTAINER:-0} != 1 && ! -f /etc/cuda_arch ]]; then
   printf '%s\n' 'HALO_IN_CONTAINER=1' > "$env_file"
   options=(--repo "$repo_root" --gpus cpu --scratch "${HALO_SCRATCH:-none}"
     --image "${TROJENV_HALO_IMAGE:-public.ecr.aws/whitecircle/halo:hopper-1.3.0}"
-    --env-file "$env_file")
+    --auto-pull --env-file "$env_file")
   while IFS= read -r name; do
     case "$name" in
       ATTACK_*|ATTACKER_*|CHECKER_*|AUDITOR_*|REVIEWER_*|RESPONDER_*|JUDGE_*|TROJENV_ATTACKS|TROJENV_ELEMENTS)

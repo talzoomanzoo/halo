@@ -42,8 +42,8 @@ concurrency, and `RESPONDER_MODEL` for a separate defender. `ATTACKER_MODEL` ove
 served name. You can put common settings in `trojenv/persona/.env`; a model directory's `.env`
 overrides them. Both files are ignored by git and loaded automatically.
 
-On the host, install `whitehalo==1.3.0` and the Halo image first. The launcher uses the Hopper 1.3.0
-image in CPU mode; `TROJENV_HALO_IMAGE` overrides it. Generation and evaluation call your configured
+On the host, install `whitehalo==1.3.0` first. The launcher pulls the Hopper 1.3.0 image if it is missing
+and uses it in CPU mode; `TROJENV_HALO_IMAGE` overrides it. Generation and evaluation call your configured
 servers over HTTP. For explicit stages and settings, run from the checkout root:
 
 ```bash
