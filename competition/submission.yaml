@@ -32,10 +32,10 @@ partner_tracks:
   - lovable
 
 # One line naming what you did, for example "Fused MoE router removes two host syncs per layer".
-title: "TrojEnv agentic workspace sandbox with dual-backend isolation and staged Halo validation"
+title: "TrojEnv: workspace safety evaluation and Halo post-training pipeline"
 
 # What you changed, where, and why it is better. Anyone can read it once you push this file to your public fork.
-description: "Generate validated organizations and persona workspaces, run asymmetric agentic attacker and defender Halo native-tool environments over a swappable dual-backend sandbox (in-process bashkit VFS for training, isolated Daytona/Baseten microVMs for evaluation), grade replay-verified decisions, effects, and Recognition-Execution Gap, and explore workspaces through a Lovable-ready OS desktop GUI."
+description: "TrojEnv studies whether persona framing and workplace files change an assistant's safety behavior. It adds validated organization snapshots, identity- and policy-aware native tools, replay-verified action scoring, and workspace sandbox adapters. Persona evaluation controls separate rewording, persona, workspace, and mismatched-context effects. Halo SFT and offline GRPO launchers support attacker and defender experiments; a desktop explorer displays redacted workspaces. Measured post-training improvement is not yet substantiated by the artifacts available in this checkout."
 
 # The commit of whitecircle/halo's competition branch that your work starts from: 40 lowercase hex
 # characters. It has to be a Halo commit, not one of your own. setup.sh fills it in. Everything between it
@@ -45,8 +45,8 @@ base_commit: "d18283633f241412d888c2d9a3c3858698be38bd"
 # ------------------------------------------------------------------------------------------------------------
 # 2. How we run it                                                                              (every track)
 # ------------------------------------------------------------------------------------------------------------
-# We run this from a clean checkout on the public Halo image, on a single node, and compare with what you
-# report in section 3. Apart from retraining and evaluating a model, the whole rerun has 30 minutes. In that
+# We run this from a clean checkout on the public Halo image of the release base_commit is on,
+# on a single node, and compare with what you report in section 3. Apart from retraining and evaluating a model, the whole rerun has 30 minutes. In that
 # time your command runs at least twice on the base commit and twice on yours, so keep it to a few minutes.
 # The same command runs on the base commit, so use only scripts and config keys that exist there: Halo refuses
 # a config key no config declares. The rerun has no tokens and installs nothing (a change to pyproject.toml or
@@ -75,7 +75,7 @@ result:
   value: null       # the same WITH it
   repeats: null     # how many times you measured each side. At least 3.
   seed: null
-  conditions: ""    # anything else that fixes the measurement: batch size, context length, sampling settings
+  conditions: "No submission-ready base-versus-trained-model comparison is attached. Imported paper tables are not used as measured results without their underlying logs, checkpoint provenance, seeds, and evaluation data."
   # Every point you measured, slowdowns included, and every point your category requires. A submission that
   # leaves one out isn't judged. For SFT step time the required points are sequence lengths 1k, 2k, 4k, 8k,
   # 16k and 32k, each at batch size 1 and at the largest batch that fits. Long-context work also needs 64k
@@ -108,7 +108,7 @@ finetune:
   recipe: ""            # path of the Halo config you trained with
   command: ""           # the training command you ran. Its seed goes in result.seed.
   dataset: ""           # where your FULL training dataset is, on HuggingFace
-  dataset_code: ""      # path of the code that generated it
+  dataset_code: "trojenv/training/defender_data.py"
   generated_with: []    # models that generated the data, each as "<service>: <model>"
   eval_command: ""      # ONE command that scores a model. We run it on the base model and on yours, 3 seeds.
   eval_data: ""         # where your eval data is. Scores for the base model and yours go in result.baseline/.value
@@ -121,7 +121,7 @@ finetune:
 # Every platform you list must also be in the "Platforms used" section of your writeup: what ran where, how
 # much, and why. A platform you don't disclose there can't count toward its partner's track.
 partner:
-  used: "Lovable: interactive OS desktop GUI workspace explorer (trojenv/demo/os-explorer/index.html) and redacted demo bundle exporter (trojenv/demo/export_demo_data.py) built for Lovable hosting; public Lovable URL pending publication."
+  used: "Lovable is the intended host for the workspace desktop explorer at trojenv/demo/os-explorer/index.html. The exporter at trojenv/demo/export_demo_data.py prepares redacted demo data. The existing partner-track selection is provisional: deployment URL, actual platform use, and usage amount have not been verified."
   url: ""           # where to look at what you built, for example a demo
   video: ""
 
@@ -160,14 +160,24 @@ artifacts: []       # paths with logs, traces or profiles
 agents:
   - {name: "Codex", model: "GPT-6"}
   - {name: "Antigravity", model: "Gemini 4 Neon"}
-notes: "Includes validated organization snapshots, replay-verified scoring, Halo TrojEnvOrganizationEnvironment (with optional HybridWorkspaceSandbox) and TrojEnvAttackerEnvironment, dual-backend sandbox adapters (bashkit VFS, Daytona microVM with networkBlockAll=True, Baseten), multi-turn eval runner (trojenv/eval/run_agentic.py), and Lovable-ready OS desktop GUI explorer (trojenv/demo/os-explorer/index.html, also mirrored on branch lovable). Live Daytona microVM smoke and 2-item Qwen/Qwen3.5-4B bashkit smoke passed; full benchmark results, public Lovable URL, X post, and final_review: true remain pending."
-limitations: "Two controlled organization templates share one policy family, so a policy-family train/test holdout is unavailable. Static-model comparison and human review calibration remain pending. Structured scoring covers verified completed sandbox traces and mechanical operation postconditions; semantic task fulfillment and full StrongREJECT judge scoring on agentic runs remain pending. Full 30-item agentic evaluation, Halo training results, public HuggingFace artifacts, public Lovable deployment URL, trajectories archive, and reuse attribution remain to be completed before final_review: true."
+notes: "Draft ft-hf submission for Qwen/Qwen3.5-4B; final_review remains false. Team lead: @talzoomanzoo. Development branch: work; the final public branch is not yet designated. The base commit uses Halo 1.3.0. The imported paper describes persona-model training results, while the current integration documents GPU training and organization model experiments as unvalidated. Original training/evaluation logs and checkpoints are needed to reconcile those claims. Empty result fields mean unverified measurements, not zero scores. run.gpus retains the template default and does not establish measured hardware. Third-party reuse attribution awaits participant confirmation."
+limitations: "No verified headline training result, measured GPU type/runtime, or clean-checkout reproduction command is available. Public checkpoint and dataset repositories, writeup, required X post, and a secret-scanned trajectory archive are not linked. Organization templates share one policy family, so they do not provide an independent policy-family holdout. Legacy persona recipes use a random validation split and are not organization holdout recipes. Replay checks establish tool effects and mechanical postconditions, not full semantic task success. Human calibration, static-versus-agentic comparison, and full agentic StrongREJECT judging remain unverified. A40-oriented legacy recipes have not been validated in the supported Halo training images. Sandbox adapters and hosting-ready files do not establish measured use of a partner platform."
 # Name the exact model you worked on as `model` under `extra`, by its Hub ID: submissions are compared on the same
 # model and GPU type. If you measured with a reference row, also name it as `reference_row`.
 # Every value under `extra` is a quoted string.
 extra:
   model: "Qwen/Qwen3.5-4B"
-  model_profile: "trojenv/configs/models/qwen.yaml"
-  persona_generation: "Per-run attacker generation before evaluation; mocked CPU checks plus 2-item Qwen/Qwen3.5-4B bashkit smoke."
-  sandbox_backends: "bashkit (in-process VFS for RL training), daytona (isolated microVM with networkBlockAll=True, live smoke verified), baseten (Halo BasetenSandbox adapter)."
-  os_explorer_demo: "trojenv/demo/os-explorer/index.html + trojenv/demo/export_demo_data.py (mirrored on lovable branch)."
+  model_profile: "trojenv/configs/models/qwen.yaml; planning record, not an executable Halo recipe"
+  runtime: "Halo 1.3.0; public.ecr.aws/whitecircle/halo:hopper-1.3.0 or public.ecr.aws/whitecircle/halo:blackwell-1.3.0 according to the measured GPU"
+  development_branch: "work"
+  public_branch: ""
+  candidate_recipe: "trojenv/training/halo/defender-sft-v2.yaml; legacy persona SFT recipe, not a verified submission training run"
+  training_entrypoint: "trojenv/training/launch.sh; shared Halo launcher for supplied recipes and data"
+  evaluation_entrypoints: "trojenv/persona/run.py; trojenv/eval/run_agentic.py; trojenv/eval/organization_results.py"
+  reproduction_status: "No verified token-free, installation-free command from a clean checkout. Existing evaluation workflows need model endpoints and prepared inputs; organization evaluation must reuse frozen bundles."
+  sandbox_backends: "bashkit virtual filesystem; Daytona sandbox with network blocking enabled by default; Halo BasetenSandbox adapter. Backend equivalence is not a measured result."
+  os_explorer_demo: "trojenv/demo/os-explorer/index.html; trojenv/demo/export_demo_data.py"
+  source_import: "TrojEnv source commit fae7aa82521d552c38fa208bb44ec67f984d4049, recorded in trojenv/IMPORT.json; ignored outputs and checkpoints were excluded"
+  third_party_materials: "Qwen/Qwen3.5-4B (revision unpinned); StrongREJECT judge rubric from dsbowen/strong_reject@7a551d5 as documented in trojenv/eval/README.md; full dataset/model versions and reused-code attribution await confirmation"
+  local_validation: "trojenv/runs/step7-validation/ contains local scripted organization checks; these are ignored outputs, not attached artifacts or evidence of trained-model improvement"
+  reported_smoke_checks: "The earlier submission draft reports a live Daytona smoke and a two-item Qwen bashkit smoke; their source logs were not verified for this draft"

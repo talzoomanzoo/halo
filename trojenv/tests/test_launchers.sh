@@ -8,6 +8,7 @@ REPO="$TEMP/halo checkout"
 PROJECT="$REPO/trojenv"
 mkdir -p "$PROJECT/training" "$PROJECT/slurm" "$REPO/scripts/training/grpo" "$TEMP/bin"
 cp "$SOURCE/training/launch.sh" "$PROJECT/training/launch.sh"
+tar -C "$SOURCE" --exclude=.env -cf - scripts | tar -C "$PROJECT" -xf -
 cp "$SOURCE/slurm/halo.sbatch" "$PROJECT/slurm/halo.sbatch"
 touch "$REPO/scripts/training/sft.py" "$REPO/scripts/training/grpo/offline.py" "$PROJECT/config with spaces.yaml"
 cat > "$TEMP/bin/accelerate" <<'MOCK'
@@ -94,4 +95,24 @@ expect_failure env CUDA_VISIBLE_DEVICES=GPU-uuid bash "$PROJECT/slurm/halo.sbatc
 status=0
 MOCK_EXIT=17 bash "$PROJECT/training/launch.sh" sft 'config with spaces.yaml' || status=$?
 [[ $status = 17 ]] || { echo "Training exit status was lost." >&2; exit 1; }
-echo 'Launcher checks passed (10 cases).'
+# Every open-model role wrapper preserves the explicit recipe and chooses the shared launcher.
+for family in gemma mistral nemotron qwen inkling muse; do
+  for role in attacker defender; do
+    for method in sft grpo/offline; do
+      bash "$PROJECT/scripts/$family/${role}_train.sh" "$method" "$PROJECT/config with spaces.yaml" '--learning_rate=0.0001'
+      cat > "$TEMP/expected" <<EXPECTED
+$PROJECT
+--standalone
+--nproc_per_node
+2
+$REPO/scripts/training/$method.py
+$PROJECT/config with spaces.yaml
+--learning_rate=0.0001
+EXPECTED
+      cmp "$TEMP/expected" "$CAPTURE"
+    done
+    expect_failure bash "$PROJECT/scripts/$family/${role}_train.sh" grpo/online "$PROJECT/config with spaces.yaml"
+  done
+done
+echo 'Launcher and open-model training wrapper checks passed.'
+

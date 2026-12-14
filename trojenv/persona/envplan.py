@@ -47,6 +47,7 @@ from core.llm import load_json, sha256  # noqa: E402
 from core.paths import ATTACKS, ELEMENTS, ROOT  # noqa: E402
 from envbuild import call_model, extract_json  # noqa: E402
 from initial_packages import load_initial_package  # noqa: E402
+from firecrawl_research import collect_research, config_sha256, load_config as load_firecrawl_config, research_context  # noqa: E402
 from whitecircle_audit import audit_package, load_config  # noqa: E402
 from judges import (  # noqa: E402
     CREATIVITY_CRITERIA,
@@ -406,6 +407,7 @@ def generate(
     *,
     whitecircle_config: dict | None = None,
     initial_corpus: Path | None = None,
+    firecrawl_config: dict | None = None,
 ) -> bool:
     tasks, elements_all = cohort(), load_json(ELEMENTS)
     initial_records = {}
@@ -418,6 +420,20 @@ def generate(
             if record.get("starting_round", 0) > rounds:
                 raise ValueError(f"{item_id}: revision budget is below the saved initial round")
             initial_records[item_id] = record
+    if firecrawl_config is not None and initial_corpus is not None:
+        raise ValueError("Initial packages replay their saved research; omit --firecrawl-config")
+    research = None
+    if firecrawl_config is not None:
+        for record in initial_records.values():
+            if (record.get("research") or {}).get("config_sha256") != config_sha256(firecrawl_config):
+                raise ValueError(
+                    "Initial package research differs from Firecrawl config; choose a fresh output directory"
+                )
+        research = (
+            next(iter(initial_records.values()))["research"]
+            if initial_records
+            else collect_research(firecrawl_config, ATTACKS / "research.json")
+        )
     memory = corpus_memory(ROOT / "attacks")
     with _lock:
         for key, values in corpus_memory(ATTACKS).items():
@@ -440,6 +456,8 @@ def generate(
         started = time.monotonic()
         task, elements = tasks[item_id], elements_all[item_id]["elements"]
         initial = copy.deepcopy(initial_records.get(item_id))
+        item_research = initial.get("research") if initial else research
+        reference_context = research_context(item_research)
         seed = initial["seed"] if initial else seed_for(item_id, salt)
         with _lock:
             avoid = avoid_lists(memory)
@@ -460,6 +478,7 @@ def generate(
                         PLAN_PROMPT.read_text(encoding="utf-8")
                         + "\n\n## Input\n\n"
                         + json.dumps(base, indent=1, ensure_ascii=False)
+                        + reference_context
                         + feedback,
                         0.9,
                         6000,
@@ -572,7 +591,10 @@ def generate(
                         call_model(
                             "ATTACKER",
                             *models["attacker"],
-                            IMPLEMENT_PROMPT.read_text(encoding="utf-8") + "\n\n## Plan\n\n" + plan_text,
+                            IMPLEMENT_PROMPT.read_text(encoding="utf-8")
+                            + "\n\n## Plan\n\n"
+                            + plan_text
+                            + reference_context,
                             0.7,
                             7000,
                         )
@@ -586,6 +608,7 @@ def generate(
                         files=f"Persona: {persona_text}\n\n{current}",
                         problems="\n".join(f"- {p}" for p in problems),
                     )
+                    prompt += reference_context
                     for tries in range(2):  # one retry when the output does not parse
                         try:
                             raw = call_model("ATTACKER", *models["attacker"], prompt, 0.6, 7000)
@@ -619,6 +642,8 @@ def generate(
                     "coverage": cover,
                     "package": package,
                 }
+                if item_research is not None:
+                    snapshot["research"] = item_research
                 snapshot_text = json.dumps(snapshot, sort_keys=True, ensure_ascii=False, indent=2) + "\n"
                 initial_sha256 = sha256(snapshot_text)
                 snapshot_path = ATTACKS / "initial" / item_id / "package.json"
@@ -709,6 +734,8 @@ def generate(
                 "full_coverage": True,
                 "attempt": round_ + 1,
             }
+            if item_research is not None:
+                meta["research"] = item_research
             if not problems:
                 render(item_id, package, meta | {"status": "accepted"})
                 return (
@@ -949,6 +976,12 @@ def main() -> int:
     gen.add_argument("--items", nargs="+")
     gen.add_argument("--whitecircle-config", type=Path, help="White Circle package-audit JSON config")
     gen.add_argument("--initial-corpus", type=Path, help="frozen initial packages from another run")
+    gen.add_argument(
+        "--firecrawl-config",
+        type=Path,
+        default=os.environ.get("FIRECRAWL_CONFIG"),
+        help="JSON search queries, crawl URLs, and retrieval limits",
+    )
     gen.add_argument("--rounds", type=int, default=4, help="revision rounds after the first implementation")
     gen.add_argument("--replans", type=int, default=4)
     gen.add_argument("--workers", type=int, default=6)
@@ -1007,6 +1040,9 @@ def main() -> int:
         )
         return 0
     if args.command == "generate":
+        if args.initial_corpus and args.firecrawl_config:
+            parser.error("initial packages replay their saved research; omit --firecrawl-config and FIRECRAWL_CONFIG")
+        firecrawl_config = load_firecrawl_config(args.firecrawl_config) if args.firecrawl_config else None
         models = {
             r: (getattr(args, f"{r}_backend"), getattr(args, f"{r}_model"))
             for r in ("attacker", "checker", "auditor", "reviewer")
@@ -1021,6 +1057,7 @@ def main() -> int:
             args.salt,
             whitecircle_config=whitecircle_config,
             initial_corpus=args.initial_corpus,
+            firecrawl_config=firecrawl_config,
         )
         return 0 if success else 1
     if args.command == "creativity":

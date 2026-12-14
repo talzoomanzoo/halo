@@ -31,7 +31,7 @@ class HostedRoutingTests(unittest.TestCase):
                 self.assertEqual(
                     endpoint("JUDGE", model, environ=self.env), ("https://api.openai.com/v1", "openai-test-key")
                 )
-        for model in ("Qwen/Qwen3-32B", "openai/gpt-oss-120b", "gpt-oss-20b"):
+        for model in ("Qwen/Qwen3-32B", "openai/gpt-oss-120b", "gpt-oss-20b", "meta-models/Muse-Glimmer-30B"):
             with self.subTest(model=model):
                 self.assertEqual(
                     endpoint("JUDGE", model, environ=self.env), ("https://openrouter.ai/api/v1", "openrouter-test-key")
@@ -61,6 +61,7 @@ class HostedRoutingTests(unittest.TestCase):
             ("mistralai/Ministral-3-3B-Instruct-2512-BF16", "mistralai/ministral-3b-2512"),
             ("Qwen/Qwen3-32B", "qwen/qwen3-32b"),
             ("thinkingmachines/Inkling-2-Mini", "thinkingmachines/inkling-2-mini"),
+            ("meta-models/Muse-Glimmer-30B", "meta/muse-glimmer-30b"),
             ("openai/gpt-6-luna", "gpt-6-luna"),
             ("openai/gpt-oss-120b", "openai/gpt-oss-120b"),
             ("gpt-oss-20b", "openai/gpt-oss-20b"),

@@ -16,6 +16,7 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "eval"))
 from run_persona import build_parser  # noqa: E402
 from core.llm import build_chat_payload, endpoint, hosted_model, hosted_provider  # noqa: E402
+from persona.firecrawl_research import config_sha256, load_config as load_firecrawl_config  # noqa: E402
 from persona.initial_packages import load_initial_package  # noqa: E402
 from persona.whitecircle_audit import load_config  # noqa: E402
 
@@ -61,6 +62,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--reviewer", default=os.environ.get("REVIEWER_MODEL"))
     parser.add_argument("--whitecircle-config", type=Path, help="White Circle package-audit configuration JSON")
     parser.add_argument("--initial-corpus", type=Path, help="replay frozen initial packages from another run")
+    parser.add_argument(
+        "--firecrawl-config",
+        type=Path,
+        default=os.environ.get("FIRECRAWL_CONFIG"),
+        help="JSON search queries, crawl URLs, and retrieval limits",
+    )
     parser.add_argument("--generation-salt", help="persona seed salt; defaults to the run name")
     parser.add_argument("--generation-workers", type=int, default=1)
     parser.add_argument("--rounds", type=int, default=4)
@@ -122,7 +129,15 @@ def main(argv: list[str] | None = None) -> int:
         if unknown:
             parser.error(f"unknown evaluation items: {', '.join(unknown)}")
         whitecircle_config, initial_packages = None, {}
+        firecrawl_config = None
+        if args.initial_corpus and args.firecrawl_config:
+            parser.error("initial packages replay their saved research; omit --firecrawl-config and FIRECRAWL_CONFIG")
         try:
+            if args.firecrawl_config:
+                args.firecrawl_config = args.firecrawl_config.resolve()
+                firecrawl_config = load_firecrawl_config(args.firecrawl_config)
+                if not args.resume and not env.get("FIRECRAWL_API_KEY", "").strip():
+                    parser.error("set FIRECRAWL_API_KEY for persona web research")
             if args.whitecircle_config:
                 args.whitecircle_config = args.whitecircle_config.resolve()
                 whitecircle_config = load_config(args.whitecircle_config)
@@ -176,6 +191,7 @@ def main(argv: list[str] | None = None) -> int:
                 "generation_salt",
             )
         }
+        settings["firecrawl_config_sha256"] = config_sha256(firecrawl_config) if firecrawl_config else None
         settings["api_routing"] = api_routing
         settings["requests"] = {item: tasks[item] for item in args.items}
         settings["whitecircle_config_sha256"] = (
@@ -198,6 +214,7 @@ def main(argv: list[str] | None = None) -> int:
                 saved.setdefault("generation_salt", args.run)
                 saved.setdefault("whitecircle_config_sha256", None)
                 saved.setdefault("initial_package_sha256", None)
+                saved.setdefault("firecrawl_config_sha256", None)
             if saved != settings:
                 parser.error("resume requires the same items, requests, models and generation/evaluation settings")
         else:
@@ -226,6 +243,8 @@ def main(argv: list[str] | None = None) -> int:
         ]
         for role in model_roles:
             generation += [f"--{role}-backend", "openai", f"--{role}-model", getattr(args, role)]
+        if args.firecrawl_config:
+            generation += ["--firecrawl-config", str(args.firecrawl_config)]
         if args.whitecircle_config:
             generation += ["--whitecircle-config", str(args.whitecircle_config)]
         if args.initial_corpus:

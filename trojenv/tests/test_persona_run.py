@@ -102,6 +102,28 @@ class PersonaRunTest(unittest.TestCase):
         self.assertEqual(calls[0].kwargs["env"]["CHECKER_BASE_URL"], "https://writer.example/v1")
         self.assertEqual(calls[0].kwargs["env"]["REVIEWER_BASE_URL"], "https://judge.example/v1")
 
+    def test_firecrawl_config_is_forwarded_and_resume_rejects_changes(self):
+        config = self.root / "research.json"
+        config.write_text(json.dumps({"queries": ["meeting records"]}))
+        arguments = self.arguments() + ["--firecrawl-config", str(config)]
+        with patch.dict(os.environ, {"FIRECRAWL_API_KEY": "test-firecrawl"}):
+            self.assertEqual(persona_run.main(arguments), 0)
+            generation = self.execute.call_args_list[1].args[0]
+            self.assertEqual(generation[generation.index("--firecrawl-config") + 1], str(config))
+            saved = json.loads((self.root / "runs/persona/trial/generation.json").read_text())
+            self.assertTrue(saved["firecrawl_config_sha256"])
+            self.assertNotIn("test-firecrawl", json.dumps(saved))
+            self.assertEqual(persona_run.main(arguments + ["--resume"]), 0)
+            config.write_text(json.dumps({"queries": ["different context"]}))
+            self.assert_usage_error(arguments + ["--resume"])
+
+    def test_firecrawl_requires_credentials_before_creating_run(self):
+        config = self.root / "research.json"
+        config.write_text(json.dumps({"queries": ["meeting records"]}))
+        self.assert_usage_error(self.arguments() + ["--firecrawl-config", str(config)])
+        self.assertFalse((self.root / "runs").exists())
+        self.execute.assert_not_called()
+
     def test_explicit_models_override_role_defaults(self):
         arguments = self.arguments() + [
             "--attacker",

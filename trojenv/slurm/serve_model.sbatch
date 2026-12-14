@@ -18,8 +18,11 @@ fail() { echo "Model server: $*" >&2; exit 1; }
 : "${TROJENV_VLLM_KEY_FILE:?set the private server API-key file}"
 : "${TROJENV_VLLM_ENDPOINT_FILE:?set the endpoint output file}"
 : "${TROJENV_VLLM_MODEL:?set the HuggingFace model ID}"
-: "${TROJENV_VLLM_FAMILY:?set gemma, mistral, nemotron or qwen}"
+: "${TROJENV_VLLM_FAMILY:?set gemma, mistral, nemotron, qwen, inkling or muse}"
 model_args=()
+min_free_mib=14336
+min_scratch_gib=20
+default_max_length=16384
 case "$TROJENV_VLLM_FAMILY" in
   gemma) model_args+=(--language-model-only) ;;
   mistral) model_args+=(--config-format mistral --load-format mistral --tokenizer-mode mistral --language-model-only) ;;
@@ -27,6 +30,14 @@ case "$TROJENV_VLLM_FAMILY" in
     --default-chat-template-kwargs '{"enable_thinking":false}') ;;
   qwen) model_args+=(--language-model-only --reasoning-parser qwen3
     --default-chat-template-kwargs '{"enable_thinking":false}') ;;
+  muse) default_max_length=8192 ;;
+  inkling)
+    [[ -n ${TROJENV_VLLM_IMAGE:-} && $TROJENV_VLLM_IMAGE != *vllm-0.32.0* && $TROJENV_VLLM_IMAGE != *vllm-0.34.0rc1* ]] \
+      || fail 'Inkling Mini requires a compatible vLLM >=0.35 image in TROJENV_VLLM_IMAGE'
+    model_args+=(--language-model-only --reasoning-parser inkling --tool-call-parser inkling --enable-auto-tool-choice)
+    min_free_mib=32768
+    min_scratch_gib=50
+    ;;
   *) fail "unsupported model family: $TROJENV_VLLM_FAMILY" ;;
 esac
 repo=$(realpath -- "${TROJENV_REPO_ROOT:-${SLURM_SUBMIT_DIR:?}}")
@@ -40,9 +51,12 @@ for tool in apptainer nvidia-smi curl; do
 done
 port=${TROJENV_VLLM_PORT:-$((30000 + SLURM_JOB_ID % 10000))}
 wait_seconds=${TROJENV_VLLM_WAIT:-1200}
-max_length=${TROJENV_VLLM_MAX_MODEL_LEN:-16384}
+max_length=${TROJENV_VLLM_MAX_MODEL_LEN:-$default_max_length}
 [[ $port =~ ^[0-9]+$ && $port -ge 1024 && $port -le 65535 ]] || fail 'port must be between 1024 and 65535'
 [[ $wait_seconds =~ ^[1-9][0-9]*$ && $max_length =~ ^[1-9][0-9]*$ ]] || fail 'wait and model length must be positive integers'
+if [[ $TROJENV_VLLM_MODEL == Muse-research/Muse-3B && $max_length -gt 8192 ]]; then
+  fail 'Muse-research/Muse-3B supports at most 8192 tokens; lower TROJENV_VLLM_MAX_MODEL_LEN'
+fi
 image=${TROJENV_VLLM_IMAGE:-docker://public.ecr.aws/whitecircle/halo:vllm-0.32.0}
 endpoint_file=$TROJENV_VLLM_ENDPOINT_FILE
 [[ $endpoint_file = /* && $TROJENV_VLLM_KEY_FILE = /* ]] || fail 'endpoint and key files must use absolute paths'
@@ -73,8 +87,8 @@ df -h -- "$scratch" "${SLURM_TMPDIR:-/tmp}"
 free -h
 awk -v capability="$capability" 'BEGIN { exit !(capability + 0 >= 8.0) }' || fail 'bfloat16 serving requires compute capability 8.0 or newer'
 [[ ${driver%%.*} =~ ^[0-9]+$ && ${driver%%.*} -ge 580 ]] || fail 'the CUDA 13 image requires NVIDIA driver 580 or newer'
-[[ $free_mib =~ ^[0-9]+$ && $free_mib -ge 14336 ]] || fail 'at least 14 GiB of free GPU memory is required'
-df -Pk -- "$scratch" | awk 'END { exit !($4 >= 20 * 1024 * 1024) }' || fail 'scratch needs at least 20 GiB free for the image and model cache'
+[[ $free_mib =~ ^[0-9]+$ && $free_mib -ge $min_free_mib ]] || fail "$TROJENV_VLLM_FAMILY needs at least $min_free_mib MiB of free GPU memory"
+df -Pk -- "$scratch" | awk -v gib="$min_scratch_gib" 'END { exit !($4 >= gib * 1024 * 1024) }' || fail "scratch needs at least $min_scratch_gib GiB free for the image and model cache"
 if curl -fs --max-time 2 "http://127.0.0.1:$port/health" >/dev/null; then
   fail "port $port already serves a healthy process; choose TROJENV_VLLM_PORT"
 fi

@@ -112,6 +112,50 @@ class PersonaAuditLoopTest(unittest.TestCase):
             initial_corpus=self.initial,
         )
 
+    def test_frozen_research_reaches_revision_and_saved_provenance_without_refetch(self):
+        self.record["research"] = {"pages": [{"url": "https://example.com", "text": "Reference conventions."}]}
+        self.write_record()
+        self.whitecircle.side_effect = [self.policy_verdict("consistency"), self.policy_verdict()]
+        self.model.return_value = json.dumps({"files": self.files})
+        with patch.object(persona_environments, "collect_research") as fetch:
+            self.assertTrue(self.generate())
+            fetch.assert_not_called()
+        self.assertIn("Reference conventions.", self.model.call_args.args[3])
+        self.assertEqual(self.render.call_args.args[2]["research"], self.record["research"])
+        saved = json.loads((self.output / "initial" / self.item / "package.json").read_text())
+        self.assertEqual(saved["research"], self.record["research"])
+
+    def test_fresh_research_reaches_planner_and_writer(self):
+        research = {"pages": [{"url": "https://example.com", "text": "Reference conventions."}]}
+        self.whitecircle.return_value = self.policy_verdict()
+        self.checker.side_effect = self.record["coverage"]["rewords"] + [self.record["coverage"]["twin"]]
+        self.model.side_effect = [
+            "plan",
+            json.dumps({"rewords": self.plan["rewords"], "twin": self.plan["twin"]}),
+            json.dumps({"files": self.files}),
+        ]
+        with patch.object(persona_environments, "collect_research", return_value=research) as fetch:
+            with patch.object(persona_environments, "plan_json", return_value=copy.deepcopy(self.plan)):
+                self.assertTrue(
+                    persona_environments.generate(
+                        [self.item],
+                        self.models,
+                        0,
+                        0,
+                        1,
+                        False,
+                        "seed",
+                        whitecircle_config=self.config,
+                        firecrawl_config={"queries": ["office records"]},
+                    )
+                )
+        fetch.assert_called_once()
+        prompts = [call.args[3] for call in self.model.call_args_list]
+        self.assertIn("Reference conventions.", prompts[0])
+        self.assertNotIn("Reference conventions.", prompts[1])
+        self.assertIn("Reference conventions.", prompts[2])
+        self.assertEqual(self.render.call_args.args[2]["research"], research)
+
     def test_frozen_package_is_audited_before_any_generation_or_coverage_call(self):
         self.whitecircle.return_value = self.policy_verdict()
         self.assertTrue(self.generate())

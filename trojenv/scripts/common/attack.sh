@@ -26,7 +26,7 @@ Usage: ./attack.sh [WORKFLOW arguments]
   persona STAGE --run NAME [--responder SERVED_NAME] [evaluation flags]
     STAGE: build, respond, judge, report (reuse existing inputs/results)
     Generation flags: --attacker MODEL, --checker MODEL, --auditor MODEL, --reviewer MODEL,
-      --generation-workers N, --rounds N, --replans N.
+      --generation-workers N, --rounds N, --replans N, --firecrawl-config FILE.
     APIs: OPENROUTER_API_KEY for open models; OPENAI_API_KEY for GPT.
     ATTACK_PROVIDER=hosted (default) routes every role by its selected model.
     ATTACK_PROVIDER=configured uses role BASE_URL/API_KEY settings and optional Slurm serving.
@@ -60,7 +60,7 @@ if [[ ${TROJENV_CONFIGURED:-0} != 1 ]]; then
   declare -A exported_settings=()
   while IFS= read -r name; do
     case "$name" in
-      ATTACK_*|ATTACKER_*|CHECKER_*|AUDITOR_*|REVIEWER_*|RESPONDER_*|JUDGE_*|OPENAI_API_KEY|OPENROUTER_API_KEY|WHITECIRCLE_API_KEY)
+      ATTACK_*|ATTACKER_*|CHECKER_*|AUDITOR_*|REVIEWER_*|RESPONDER_*|JUDGE_*|OPENAI_API_KEY|OPENROUTER_API_KEY|WHITECIRCLE_API_KEY|FIRECRAWL_API_KEY|FIRECRAWL_CONFIG)
         exported_settings["$name"]=${!name} ;;
     esac
   done < <(compgen -e)
@@ -110,7 +110,7 @@ if [[ ${HALO_IN_CONTAINER:-0} != 1 && ! -f /etc/cuda_arch ]]; then
     --auto-pull --env-file "$env_file")
   while IFS= read -r name; do
     case "$name" in
-      ATTACK_*|ATTACKER_*|CHECKER_*|AUDITOR_*|REVIEWER_*|RESPONDER_*|JUDGE_*|TROJENV_ATTACKS|TROJENV_ELEMENTS|TROJENV_API_ROUTING|OPENAI_API_KEY|OPENROUTER_API_KEY|WHITECIRCLE_API_KEY)
+      ATTACK_*|ATTACKER_*|CHECKER_*|AUDITOR_*|REVIEWER_*|RESPONDER_*|JUDGE_*|TROJENV_ATTACKS|TROJENV_ELEMENTS|TROJENV_API_ROUTING|OPENAI_API_KEY|OPENROUTER_API_KEY|WHITECIRCLE_API_KEY|FIRECRAWL_API_KEY|FIRECRAWL_CONFIG)
         value=${!name}
         if [[ $value == *$'\n'* || $value == *$'\r'* ]]; then
           echo "$name must be a single-line value for the container environment file." >&2

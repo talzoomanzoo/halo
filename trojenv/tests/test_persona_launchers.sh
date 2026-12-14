@@ -19,6 +19,7 @@ unset OPENAI_API_KEY OPENROUTER_API_KEY WHITECIRCLE_API_KEY TROJENV_API_ROUTING 
 models=(
   'gpt|openai/gpt-6-luna'
   'inkling|thinkingmachines/Inkling-2-Mini'
+  'muse|meta-models/Muse-Glimmer-30B'
   'gemma|google/gemma-3-4b-it'
   'mistral|mistralai/Ministral-3-3B-Instruct-2512-BF16'
   'nemotron|nvidia/NVIDIA-Nemotron-3-Nano-4B-BF16'

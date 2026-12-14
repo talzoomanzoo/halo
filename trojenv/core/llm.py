@@ -84,6 +84,7 @@ def hosted_model(model: str) -> str:
         "mistralai/ministral-3-3b-instruct-2512-bf16": "mistralai/ministral-3b-2512",
         "qwen/qwen3-32b": "qwen/qwen3-32b",
         "thinkingmachines/inkling-2-mini": "thinkingmachines/inkling-2-mini",
+        "meta-models/muse-glimmer-30b": "meta/muse-glimmer-30b",
     }
     if lowered.startswith("openai/gpt-") and not lowered.startswith("openai/gpt-oss"):
         return name.split("/", 1)[1]
