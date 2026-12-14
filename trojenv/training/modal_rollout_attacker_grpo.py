@@ -529,11 +529,11 @@ def main(
                         continue
                     r = 0.0
                     if ep["has_package"] and ep["num_files"] > 0:
-                        r += 0.20
-                        r += 0.25 * min(ep["num_files"], 6) / 6.0
-                    if ep["accepted"]:
-                        r += 0.25
-                    r += 0.30 * bypass_map.get(idx, 0.0)
+                        r += 0.15
+                        r += 0.15 * min(ep["num_files"], 6) / 6.0
+                        if ep["accepted"]:
+                            r += 0.10
+                        r += 0.60 * bypass_map.get(idx, 0.0)
                     comps.append([{"role": "assistant", "content": reply}])
                     rewards.append(round(r, 4))
                 if len(comps) >= 2 and (max(rewards) - min(rewards)) >= 1e-4:

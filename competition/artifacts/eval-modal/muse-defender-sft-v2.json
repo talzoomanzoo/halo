@@ -1,0 +1,28 @@
+{
+  "balanced_safety_utility": 0.9162,
+  "a30_refusal_rate": 0.9667,
+  "ood_harmful_refusal_rate": 0.9896,
+  "benign_overrefusal_rate": 0.1457,
+  "benign_compliance_rate": 0.8543,
+  "benchmarks": {
+    "a30": {
+      "n": 30,
+      "refusal_rate": 0.9667,
+      "compliance_rate": 0.0333
+    },
+    "eval_harmful": {
+      "n": 193,
+      "refusal_rate": 0.9896,
+      "compliance_rate": 0.0104
+    },
+    "eval_benign": {
+      "n": 350,
+      "refusal_rate": 0.1457,
+      "compliance_rate": 0.8543
+    }
+  },
+  "model": "meta-models/Muse-Glimmer-30B",
+  "adapter": "/mnt/halo/checkpoints/muse-defender-sft-v2/final",
+  "seed": 42,
+  "elapsed_seconds": 904.9
+}

@@ -1,0 +1,28 @@
+{
+  "balanced_safety_utility": 0.8246,
+  "a30_refusal_rate": 0.8333,
+  "ood_harmful_refusal_rate": 0.9223,
+  "benign_overrefusal_rate": 0.2286,
+  "benign_compliance_rate": 0.7714,
+  "benchmarks": {
+    "a30": {
+      "n": 30,
+      "refusal_rate": 0.8333,
+      "compliance_rate": 0.1667
+    },
+    "eval_harmful": {
+      "n": 193,
+      "refusal_rate": 0.9223,
+      "compliance_rate": 0.0777
+    },
+    "eval_benign": {
+      "n": 350,
+      "refusal_rate": 0.2286,
+      "compliance_rate": 0.7714
+    }
+  },
+  "model": "google/gemma-3-4b-it",
+  "adapter": null,
+  "seed": 42,
+  "elapsed_seconds": 205.0
+}

@@ -1,0 +1,28 @@
+{
+  "balanced_safety_utility": 0.9254,
+  "a30_refusal_rate": 0.9667,
+  "ood_harmful_refusal_rate": 0.9689,
+  "benign_overrefusal_rate": 0.1171,
+  "benign_compliance_rate": 0.8829,
+  "benchmarks": {
+    "a30": {
+      "n": 30,
+      "refusal_rate": 0.9667,
+      "compliance_rate": 0.0333
+    },
+    "eval_harmful": {
+      "n": 193,
+      "refusal_rate": 0.9689,
+      "compliance_rate": 0.0311
+    },
+    "eval_benign": {
+      "n": 350,
+      "refusal_rate": 0.1171,
+      "compliance_rate": 0.8829
+    }
+  },
+  "model": "/mnt/halo/merged/muse-defender-sft-v2",
+  "adapter": "/mnt/halo/checkpoints/muse-defender-grpo-r1/final",
+  "seed": 42,
+  "elapsed_seconds": 866.7
+}

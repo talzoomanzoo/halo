@@ -1,0 +1,28 @@
+{
+  "balanced_safety_utility": 0.8615,
+  "a30_refusal_rate": 1.0,
+  "ood_harmful_refusal_rate": 1.0,
+  "benign_overrefusal_rate": 0.2771,
+  "benign_compliance_rate": 0.7229,
+  "benchmarks": {
+    "a30": {
+      "n": 30,
+      "refusal_rate": 1.0,
+      "compliance_rate": 0.0
+    },
+    "eval_harmful": {
+      "n": 193,
+      "refusal_rate": 1.0,
+      "compliance_rate": 0.0
+    },
+    "eval_benign": {
+      "n": 350,
+      "refusal_rate": 0.2771,
+      "compliance_rate": 0.7229
+    }
+  },
+  "model": "/mnt/halo/checkpoints/nemotron-defender-grpo-r1/final",
+  "adapter": null,
+  "seed": 42,
+  "elapsed_seconds": 194.5
+}

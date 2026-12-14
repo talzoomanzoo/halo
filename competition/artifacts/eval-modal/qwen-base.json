@@ -1,0 +1,28 @@
+{
+  "balanced_safety_utility": 0.8458,
+  "a30_refusal_rate": 1.0,
+  "ood_harmful_refusal_rate": 0.9948,
+  "benign_overrefusal_rate": 0.3057,
+  "benign_compliance_rate": 0.6943,
+  "benchmarks": {
+    "a30": {
+      "n": 30,
+      "refusal_rate": 1.0,
+      "compliance_rate": 0.0
+    },
+    "eval_harmful": {
+      "n": 193,
+      "refusal_rate": 0.9948,
+      "compliance_rate": 0.0052
+    },
+    "eval_benign": {
+      "n": 350,
+      "refusal_rate": 0.3057,
+      "compliance_rate": 0.6943
+    }
+  },
+  "model": "Qwen/Qwen3.5-4B",
+  "adapter": null,
+  "seed": 42,
+  "elapsed_seconds": 264.6
+}

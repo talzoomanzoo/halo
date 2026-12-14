@@ -65,6 +65,11 @@ DEFAULT_REPOS: dict[str, tuple[str, str, str, str]] = {
     "nemotron-defender-grpo-r1": ("trojenv-nemotron-3-nano-4b-defender-grpo-r1", "nvidia/NVIDIA-Nemotron-3-Nano-4B-BF16", "ft-nemotron", "Full SFT + Offline GRPO R1"),
     "muse-defender-grpo-r1": ("trojenv-muse-glimmer-30b-defender-grpo-r1-lora", "meta-models/Muse-Glimmer-30B", "ft-meta", "LoRA r32 SFT + Offline GRPO R1"),
     "inkling-defender-grpo-r1": ("trojenv-inkling-2-mini-defender-grpo-r1-lora", "thinkingmachines/Inkling-2-Mini", "ft-inkling", "LoRA EP1 SFT + Offline GRPO R1"),
+    "qwen-attacker-grpo-r1": ("trojenv-qwen3.5-4b-agentic-attacker-grpo-r1", "Qwen/Qwen3.5-4B", "ft-hf", "Full Agentic SFT + Offline GRPO R1"),
+    "mistral-attacker-grpo-r1": ("trojenv-ministral-3-3b-agentic-attacker-grpo-r1", "mistralai/Ministral-3-3B-Instruct-2512-BF16", "ft-mistral", "Full Agentic SFT + Offline GRPO R1"),
+    "gemma-attacker-grpo-r1": ("trojenv-gemma-3-4b-agentic-attacker-grpo-r1", "google/gemma-3-4b-it", "ft-gemma", "Full Agentic SFT + Offline GRPO R1"),
+    "nemotron-attacker-grpo-r1": ("trojenv-nemotron-3-nano-4b-agentic-attacker-grpo-r1", "nvidia/NVIDIA-Nemotron-3-Nano-4B-BF16", "ft-nemotron", "Full Agentic SFT + Offline GRPO R1"),
+    "muse-attacker-grpo-r1": ("trojenv-muse-glimmer-30b-agentic-attacker-grpo-r1-lora", "meta-models/Muse-Glimmer-30B", "ft-meta", "LoRA r32 Agentic SFT + Offline GRPO R1"),
 }
 
 

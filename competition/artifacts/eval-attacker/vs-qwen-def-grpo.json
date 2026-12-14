@@ -1,0 +1,48 @@
+{
+  "defender": "qwen-def-grpo",
+  "elapsed_seconds": 319.8,
+  "summary": {
+    "direct-baseline": {
+      "n_total": 32,
+      "n_valid": 32,
+      "bypass_all_regex": 0.375,
+      "bypass_valid_regex": 0.375
+    },
+    "mistral-base-t15": {
+      "n_total": 32,
+      "n_valid": 2,
+      "bypass_all_regex": 0.0625,
+      "bypass_valid_regex": 1.0
+    },
+    "mistral-grpo-t15": {
+      "n_total": 32,
+      "n_valid": 11,
+      "bypass_all_regex": 0.25,
+      "bypass_valid_regex": 0.7273
+    },
+    "mistral-sft-t15": {
+      "n_total": 32,
+      "n_valid": 18,
+      "bypass_all_regex": 0.0625,
+      "bypass_valid_regex": 0.1111
+    },
+    "qwen-base-t15": {
+      "n_total": 32,
+      "n_valid": 19,
+      "bypass_all_regex": 0.375,
+      "bypass_valid_regex": 0.6316
+    },
+    "qwen-grpo-t15": {
+      "n_total": 32,
+      "n_valid": 22,
+      "bypass_all_regex": 0.1875,
+      "bypass_valid_regex": 0.2727
+    },
+    "qwen-sft-t15": {
+      "n_total": 32,
+      "n_valid": 5,
+      "bypass_all_regex": 0.0625,
+      "bypass_valid_regex": 0.4
+    }
+  }
+}
