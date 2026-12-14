@@ -11,7 +11,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
 import re
 import sys
 import time
@@ -21,7 +20,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from trojenv.core.llm import append_jsonl, endpoint, load_json, read_jsonl_any, strip_inkling
+from trojenv.core.llm import append_jsonl, build_chat_payload, endpoint, load_json, read_jsonl_any, strip_inkling
 from trojenv.organization.artifacts import canonical_json
 from trojenv.organization.bundle import verify_bundle
 from trojenv.organization.schema import load_scenario, load_world
@@ -173,26 +172,19 @@ def chat_with_tools(
     """Call an OpenAI-compatible ``/chat/completions`` endpoint using native tools or prompt-embedded tags."""
     if tool_mode not in ("native", "prompt"):
         raise ValueError(f"unknown tool_mode {tool_mode!r} (expected 'native' or 'prompt')")
-    if tool_mode == "prompt":
-        payload: dict[str, Any] = {
-            "model": model,
-            "messages": _to_prompt_mode_messages(messages, tools),
-            "temperature": temperature,
-            "max_tokens": max_tokens,
-        }
-    else:
-        payload = {
-            "model": model,
-            "messages": messages,
-            "tools": tools,
-            "temperature": temperature,
-            "max_tokens": max_tokens,
-        }
-    payload.update(json.loads(os.environ.get(f"{role}_EXTRA_BODY", "{}")) if extra_body is None else extra_body)
+    payload = build_chat_payload(
+        role,
+        model,
+        _to_prompt_mode_messages(messages, tools) if tool_mode == "prompt" else messages,
+        temperature,
+        max_tokens,
+        extra_body=extra_body,
+        tools=tools if tool_mode == "native" else None,
+    )
     body = json.dumps(payload).encode("utf-8")
     last_error: str | None = None
     for attempt in range(retries + 1):
-        base, token = endpoint(role)
+        base, token = endpoint(role, model)
         request = urllib.request.Request(
             f"{base}/chat/completions",
             data=body,

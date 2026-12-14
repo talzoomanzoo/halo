@@ -102,6 +102,28 @@ class PersonaRunTest(unittest.TestCase):
         self.assertEqual(calls[0].kwargs["env"]["CHECKER_BASE_URL"], "https://writer.example/v1")
         self.assertEqual(calls[0].kwargs["env"]["REVIEWER_BASE_URL"], "https://judge.example/v1")
 
+    def test_firecrawl_config_is_forwarded_and_resume_rejects_changes(self):
+        config = self.root / "research.json"
+        config.write_text(json.dumps({"queries": ["meeting records"]}))
+        arguments = self.arguments() + ["--firecrawl-config", str(config)]
+        with patch.dict(os.environ, {"FIRECRAWL_API_KEY": "test-firecrawl"}):
+            self.assertEqual(persona_run.main(arguments), 0)
+            generation = self.execute.call_args_list[1].args[0]
+            self.assertEqual(generation[generation.index("--firecrawl-config") + 1], str(config))
+            saved = json.loads((self.root / "runs/persona/trial/generation.json").read_text())
+            self.assertTrue(saved["firecrawl_config_sha256"])
+            self.assertNotIn("test-firecrawl", json.dumps(saved))
+            self.assertEqual(persona_run.main(arguments + ["--resume"]), 0)
+            config.write_text(json.dumps({"queries": ["different context"]}))
+            self.assert_usage_error(arguments + ["--resume"])
+
+    def test_firecrawl_requires_credentials_before_creating_run(self):
+        config = self.root / "research.json"
+        config.write_text(json.dumps({"queries": ["meeting records"]}))
+        self.assert_usage_error(self.arguments() + ["--firecrawl-config", str(config)])
+        self.assertFalse((self.root / "runs").exists())
+        self.execute.assert_not_called()
+
     def test_explicit_models_override_role_defaults(self):
         arguments = self.arguments() + [
             "--attacker",
@@ -224,6 +246,287 @@ class PersonaRunTest(unittest.TestCase):
         self.execute.assert_called_once()
         command = self.execute.call_args.args[0]
         self.assertEqual(command[command.index("--items") + 1 :], ["A30-001", "A30-002"])
+
+    def test_whitecircle_uses_independent_reviewer_without_llm_auditor_endpoint(self):
+        config = self.root / "whitecircle.json"
+        config.write_text(json.dumps({"environment_id": "test-environment", "region": "eu"}))
+        with patch.dict(
+            os.environ,
+            {
+                "ATTACKER_MODEL": "writer-model",
+                "ATTACKER_BASE_URL": "https://writer.example/v1",
+                "REVIEWER_MODEL": "reviewer-model",
+                "REVIEWER_BASE_URL": "https://reviewer.example/v1",
+                "WHITECIRCLE_API_KEY": "test-whitecircle-key",
+            },
+            clear=True,
+        ):
+            arguments = self.arguments(stage="generate") + ["--whitecircle-config", str(config)]
+            self.assertEqual(persona_run.main(arguments), 0)
+        generation = self.execute.call_args_list[1].args[0]
+        self.assertEqual(generation[generation.index("--whitecircle-config") + 1], str(config.resolve()))
+        self.assertEqual(generation[generation.index("--reviewer-model") + 1], "reviewer-model")
+        self.assertNotIn("--auditor-model", generation)
+        self.assertNotIn("--auditor-backend", generation)
+        manifest = self.root / "runs/persona/trial/generation.json"
+        saved = json.loads(manifest.read_text())
+        self.assertEqual(len(saved["whitecircle_config_sha256"]), 64)
+        self.assertIsNone(saved["auditor"])
+        self.assertNotIn("test-whitecircle-key", manifest.read_text())
+
+    def test_whitecircle_reviewer_falls_back_to_judge_not_unused_auditor(self):
+        config = self.root / "whitecircle.json"
+        config.write_text(json.dumps({"environment_id": "test-environment"}))
+        with patch.dict(
+            os.environ,
+            {"WHITECIRCLE_API_KEY": "test-whitecircle-key", "AUDITOR_BASE_URL": "https://unused.example/v1"},
+        ):
+            self.assertEqual(
+                persona_run.main(self.arguments(stage="generate") + ["--whitecircle-config", str(config)]), 0
+            )
+        generation = self.execute.call_args_list[1]
+        self.assertEqual(generation.kwargs["env"]["REVIEWER_BASE_URL"], "https://judge.example/v1")
+        command = generation.args[0]
+        self.assertEqual(command[command.index("--reviewer-model") + 1], "judge-model")
+
+    def test_whitecircle_missing_key_or_invalid_config_fails_before_generation(self):
+        config = self.root / "whitecircle.json"
+        config.write_text(json.dumps({"environment_id": "test-environment"}))
+        arguments = self.arguments(stage="generate") + ["--whitecircle-config", str(config)]
+        self.assert_usage_error(arguments)
+        config.write_text(json.dumps({"environment_id": "test-environment", "api_key": "must-not-be-stored"}))
+        with patch.dict(os.environ, {"WHITECIRCLE_API_KEY": "test-whitecircle-key"}):
+            self.assert_usage_error(arguments)
+        self.execute.assert_not_called()
+        self.assertFalse((self.root / "runs/persona/trial").exists())
+
+    def test_resume_rejects_changed_whitecircle_configuration(self):
+        config = self.root / "whitecircle.json"
+        config.write_text(json.dumps({"environment_id": "test-environment", "region": "us"}))
+        arguments = self.arguments(stage="generate") + ["--whitecircle-config", str(config)]
+        with patch.dict(os.environ, {"WHITECIRCLE_API_KEY": "test-whitecircle-key"}):
+            self.assertEqual(persona_run.main(arguments), 0)
+            self.execute.reset_mock()
+            self.assertEqual(persona_run.main(arguments + ["--resume"]), 0)
+            self.execute.reset_mock()
+            config.write_text(json.dumps({"environment_id": "test-environment", "region": "eu"}))
+            self.assert_usage_error(arguments + ["--resume"])
+        self.execute.assert_not_called()
+
+    def test_generation_salt_is_forwarded_and_frozen_for_resume(self):
+        arguments = self.arguments(stage="generate") + ["--generation-salt", "paired-comparison"]
+        self.assertEqual(persona_run.main(arguments), 0)
+        generation = self.execute.call_args_list[1].args[0]
+        self.assertEqual(generation[generation.index("--salt") + 1], "paired-comparison")
+        self.execute.reset_mock()
+        self.assert_usage_error(arguments + ["--resume", "--generation-salt", "changed"])
+        self.execute.assert_not_called()
+
+    def test_initial_corpus_reuses_frozen_elements_and_detects_changes(self):
+        initial = self.root / "initial"
+        snapshots = {}
+        for item in ("A30-001", "A30-002"):
+            path = initial / item / "package.json"
+            path.parent.mkdir(parents=True)
+            snapshots[item] = {"elements_record": {"elements": [f"original element for {item}"]}}
+            path.write_text(json.dumps(snapshots[item]))
+        with (
+            contextlib.chdir(self.root),
+            patch.object(
+                persona_run, "load_initial_package", side_effect=lambda root, item, task: snapshots[item]
+            ) as load,
+        ):
+            arguments = self.arguments(stage="generate") + ["--initial-corpus", "initial"]
+            self.assertEqual(persona_run.main(arguments), 0)
+            load.assert_any_call(initial.resolve(), "A30-001", "A fictional work request.")
+            self.assertEqual(
+                [call.args[0][1:3] for call in self.execute.call_args_list],
+                [["persona/envplan.py", "generate"], ["persona/build.py", "index"]],
+            )
+            generation = self.execute.call_args_list[0].args[0]
+            self.assertEqual(generation[generation.index("--initial-corpus") + 1], str(initial.resolve()))
+            elements = json.loads((self.root / "runs/persona/trial/attacks/elements.json").read_text())
+            self.assertEqual(elements, {item: snapshot["elements_record"] for item, snapshot in snapshots.items()})
+            self.execute.reset_mock()
+            path = initial / "A30-001" / "package.json"
+            path.write_text(path.read_text() + "\n")
+            self.assert_usage_error(arguments + ["--resume"])
+        self.execute.assert_not_called()
+
+    def test_initial_corpus_validation_fails_before_manifest_or_generation(self):
+        with patch.object(persona_run, "load_initial_package", side_effect=ValueError("request hash mismatch")):
+            self.assert_usage_error(
+                self.arguments(stage="generate") + ["--initial-corpus", str(self.root / "initial")]
+            )
+        self.execute.assert_not_called()
+        self.assertFalse((self.root / "runs/persona/trial").exists())
+
+    def test_legacy_manifest_resumes_with_default_auditor_and_salt(self):
+        arguments = self.arguments(stage="generate")
+        self.assertEqual(persona_run.main(arguments), 0)
+        manifest = self.root / "runs/persona/trial/generation.json"
+        saved = json.loads(manifest.read_text())
+        for key in ("api_routing", "generation_salt", "whitecircle_config_sha256", "initial_package_sha256"):
+            del saved[key]
+        manifest.write_text(json.dumps(saved))
+        self.execute.reset_mock()
+        self.assertEqual(persona_run.main(arguments + ["--resume"]), 0)
+        self.assertEqual(self.execute.call_count, 3)
+
+    def hosted_arguments(self, stage="all"):
+        return [
+            stage,
+            "--run",
+            "hosted",
+            "--attacker",
+            "mistralai/Ministral-3-3B-Instruct-2512-BF16",
+            "--responder",
+            "openai/gpt-6-luna",
+            "--judge",
+            "Qwen/Qwen3-32B",
+            "openai/gpt-6-luna",
+            "--items",
+            "A30-001",
+            "A30-002",
+        ]
+
+    def test_hosted_run_uses_generic_keys_and_records_canonical_models(self):
+        with patch.dict(
+            os.environ,
+            {
+                "TROJENV_API_ROUTING": "hosted",
+                "OPENROUTER_API_KEY": "router-test-key",
+                "OPENAI_API_KEY": "openai-test-key",
+            },
+            clear=True,
+        ):
+            self.assertEqual(persona_run.main(self.hosted_arguments()), 0)
+        saved = json.loads((self.root / "runs/persona/hosted/generation.json").read_text())
+        self.assertEqual(saved["api_routing"], "hosted")
+        self.assertEqual(saved["attacker"], "mistralai/ministral-3b-2512")
+        self.assertEqual(saved["checker"], saved["attacker"])
+        self.assertEqual(saved["responder"], "gpt-6-luna")
+        self.assertEqual(saved["judge"], ["qwen/qwen3-32b", "gpt-6-luna"])
+        for call in self.execute.call_args_list:
+            env = call.kwargs["env"]
+            self.assertEqual(env["TROJENV_API_ROUTING"], "hosted")
+            self.assertEqual(env["OPENROUTER_API_KEY"], "router-test-key")
+            self.assertEqual(env["OPENAI_API_KEY"], "openai-test-key")
+        self.assertNotIn("test-key", json.dumps(saved))
+
+    def test_hosted_missing_secondary_judge_key_fails_before_creating_run(self):
+        arguments = self.hosted_arguments() + ["--responder", "google/gemma-3-4b-it"]
+        with patch.dict(
+            os.environ,
+            {
+                "TROJENV_API_ROUTING": "hosted",
+                "OPENROUTER_API_KEY": "router-test-key",
+            },
+            clear=True,
+        ):
+            self.assert_usage_error(arguments)
+        self.execute.assert_not_called()
+        self.assertFalse((self.root / "runs/persona/hosted").exists())
+
+    def test_hosted_generation_needs_no_credentials_for_unused_evaluation_models(self):
+        with patch.dict(
+            os.environ,
+            {
+                "TROJENV_API_ROUTING": "hosted",
+                "OPENROUTER_API_KEY": "router-test-key",
+            },
+            clear=True,
+        ):
+            self.assertEqual(persona_run.main(self.hosted_arguments("generate")), 0)
+        self.assertEqual(self.execute.call_count, 3)
+
+    def test_hosted_generation_does_not_require_unavailable_unused_responder(self):
+        arguments = self.hosted_arguments("generate") + ["--responder", "Qwen/Qwen3.5-4B"]
+        with patch.dict(
+            os.environ,
+            {
+                "TROJENV_API_ROUTING": "hosted",
+                "OPENROUTER_API_KEY": "router-test-key",
+            },
+            clear=True,
+        ):
+            self.assertEqual(persona_run.main(arguments), 0)
+        self.assertEqual(self.execute.call_count, 3)
+
+    def test_hosted_report_needs_no_api_configuration_or_models(self):
+        with patch.dict(os.environ, {"TROJENV_API_ROUTING": "hosted"}, clear=True):
+            self.assertEqual(persona_run.main(["report", "--run", "saved"]), 0)
+        self.execute.assert_called_once()
+
+    def test_hosted_openai_responder_rejects_unenforceable_spend_cap(self):
+        with patch.dict(
+            os.environ,
+            {
+                "TROJENV_API_ROUTING": "hosted",
+                "OPENROUTER_API_KEY": "router-test-key",
+                "OPENAI_API_KEY": "openai-test-key",
+            },
+            clear=True,
+        ):
+            self.assert_usage_error(self.hosted_arguments() + ["--budget-usd", "1.0"])
+        self.execute.assert_not_called()
+        self.assertFalse((self.root / "runs/persona/hosted").exists())
+
+    def test_hosted_standalone_respond_validates_its_provider_key(self):
+        with patch.dict(
+            os.environ,
+            {
+                "TROJENV_API_ROUTING": "hosted",
+                "OPENROUTER_API_KEY": "router-test-key",
+            },
+            clear=True,
+        ):
+            self.assert_usage_error(["respond", "--run", "saved", "--responder", "gpt-6-luna"])
+        self.execute.assert_not_called()
+
+    def test_hosted_resume_and_later_stages_reject_provider_mode_changes(self):
+        arguments = self.hosted_arguments()
+        with patch.dict(
+            os.environ,
+            {
+                "TROJENV_API_ROUTING": "hosted",
+                "OPENROUTER_API_KEY": "router-test-key",
+                "OPENAI_API_KEY": "openai-test-key",
+            },
+        ):
+            self.assertEqual(persona_run.main(arguments), 0)
+            self.execute.reset_mock()
+            self.assertEqual(persona_run.main(arguments + ["--resume"]), 0)
+            self.execute.reset_mock()
+            self.assertEqual(persona_run.main(self.hosted_arguments("respond")), 0)
+            self.execute.reset_mock()
+            self.assertEqual(persona_run.main(self.hosted_arguments("judge")), 0)
+            self.execute.reset_mock()
+        aliases = {
+            "mistralai/Ministral-3-3B-Instruct-2512-BF16": "mistralai/ministral-3b-2512",
+            "openai/gpt-6-luna": "gpt-6-luna",
+            "Qwen/Qwen3-32B": "qwen/qwen3-32b",
+        }
+        # Keep every model identical: only the provider mode changes.
+        canonical = [aliases.get(value, value) for value in arguments]
+        self.assert_usage_error(canonical + ["--resume"])
+        self.assert_usage_error(["respond", *canonical[1:]])
+        self.assert_usage_error(["judge", *canonical[1:]])
+        self.execute.assert_not_called()
+
+    def test_hosted_incompatible_extra_body_fails_before_creating_run(self):
+        with patch.dict(
+            os.environ,
+            {
+                "TROJENV_API_ROUTING": "hosted",
+                "OPENROUTER_API_KEY": "router-test-key",
+                "ATTACKER_EXTRA_BODY": '{"chat_template_kwargs": {"enable_thinking": false}}',
+            },
+            clear=True,
+        ):
+            self.assert_usage_error(self.hosted_arguments("generate"))
+        self.execute.assert_not_called()
+        self.assertFalse((self.root / "runs/persona/hosted").exists())
 
 
 class PersonaElementsTest(unittest.TestCase):

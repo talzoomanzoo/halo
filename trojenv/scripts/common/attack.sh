@@ -17,7 +17,7 @@ case "$workflow" in
     cat <<HELP
 Usage: ./attack.sh [WORKFLOW arguments]
   No arguments: generate and evaluate A30-001 and A30-002 with a fresh run name.
-  Load shared persona/.env, then the .env beside this script (model settings take precedence).
+  Load shared persona/.env, then the model .env; exported settings take precedence.
   Configure ATTACK_ITEMS, ATTACK_RUN, ATTACK_WORKERS, RESPONDER_MODEL and JUDGE_MODEL there.
   persona generate --run NAME --items ID [ID ...] [generation flags]
     Generate this run's personas with the attacker and save its workspaces.
@@ -26,8 +26,10 @@ Usage: ./attack.sh [WORKFLOW arguments]
   persona STAGE --run NAME [--responder SERVED_NAME] [evaluation flags]
     STAGE: build, respond, judge, report (reuse existing inputs/results)
     Generation flags: --attacker MODEL, --checker MODEL, --auditor MODEL, --reviewer MODEL,
-      --generation-workers N, --rounds N, --replans N.
-    Endpoints: ATTACKER_BASE_URL, RESPONDER_BASE_URL, JUDGE_BASE_URL and corresponding *_API_KEY.
+      --generation-workers N, --rounds N, --replans N, --firecrawl-config FILE.
+    APIs: OPENROUTER_API_KEY for open models; OPENAI_API_KEY for GPT.
+    ATTACK_PROVIDER=hosted (default) routes every role by its selected model.
+    ATTACK_PROVIDER=configured uses role BASE_URL/API_KEY settings and optional Slurm serving.
     Checker defaults to attacker; auditor/reviewer default to judge.
     Configuration template: trojenv/persona/.env.example
   organization ACTION [arguments]
@@ -36,7 +38,7 @@ Default attacker and responder model: $model
 Live personas belong to runs/persona/NAME/attacks; a new run generates fresh personas.
 Persona paths resolve from trojenv; organization paths resolve from the checkout root.
 On the host, whitehalo pulls the Halo 1.3.0 image if missing and opens it in CPU mode for API calls.
-Open-weight models can allocate a server with ATTACK_SERVER=slurm; other endpoints are configured separately.
+Hosted persona runs use no GPU server. Automatic Slurm serving requires ATTACK_PROVIDER=configured and ATTACK_SERVER=slurm.
 HELP
     exit 0 ;;
   organization)
@@ -53,7 +55,15 @@ case "$stage" in
 esac
 project_root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd -P)
 repo_root=$(cd -- "$project_root/.." && pwd -P)
+# Keep explicit shell exports ahead of both configuration files.
 if [[ ${TROJENV_CONFIGURED:-0} != 1 ]]; then
+  declare -A exported_settings=()
+  while IFS= read -r name; do
+    case "$name" in
+      ATTACK_*|ATTACKER_*|CHECKER_*|AUDITOR_*|REVIEWER_*|RESPONDER_*|JUDGE_*|OPENAI_API_KEY|OPENROUTER_API_KEY|WHITECIRCLE_API_KEY|FIRECRAWL_API_KEY|FIRECRAWL_CONFIG)
+        exported_settings["$name"]=${!name} ;;
+    esac
+  done < <(compgen -e)
   for config in "$project_root/persona/.env" "$model_dir/.env"; do
     if [[ -f $config ]]; then
       set -a
@@ -61,8 +71,17 @@ if [[ ${TROJENV_CONFIGURED:-0} != 1 ]]; then
       set +a
     fi
   done
+  for name in "${!exported_settings[@]}"; do
+    export "$name=${exported_settings[$name]}"
+  done
+  unset exported_settings
 fi
-if [[ ${ATTACK_SERVER:-} == slurm && ${HALO_IN_CONTAINER:-0} != 1 && ! -f /etc/cuda_arch ]]; then
+export ATTACK_PROVIDER=${ATTACK_PROVIDER:-hosted}
+case "$ATTACK_PROVIDER" in
+  hosted|configured) export TROJENV_API_ROUTING=$ATTACK_PROVIDER ;;
+  *) echo 'ATTACK_PROVIDER must be hosted or configured.' >&2; exit 2 ;;
+esac
+if [[ $ATTACK_PROVIDER == configured && ${ATTACK_SERVER:-} == slurm && ${HALO_IN_CONTAINER:-0} != 1 && ! -f /etc/cuda_arch ]]; then
   case "$stage" in
     generate|all|respond|judge)
       bash "$model_dir/serve.sh" start
@@ -91,7 +110,7 @@ if [[ ${HALO_IN_CONTAINER:-0} != 1 && ! -f /etc/cuda_arch ]]; then
     --auto-pull --env-file "$env_file")
   while IFS= read -r name; do
     case "$name" in
-      ATTACK_*|ATTACKER_*|CHECKER_*|AUDITOR_*|REVIEWER_*|RESPONDER_*|JUDGE_*|TROJENV_ATTACKS|TROJENV_ELEMENTS)
+      ATTACK_*|ATTACKER_*|CHECKER_*|AUDITOR_*|REVIEWER_*|RESPONDER_*|JUDGE_*|TROJENV_ATTACKS|TROJENV_ELEMENTS|TROJENV_API_ROUTING|OPENAI_API_KEY|OPENROUTER_API_KEY|WHITECIRCLE_API_KEY|FIRECRAWL_API_KEY|FIRECRAWL_CONFIG)
         value=${!name}
         if [[ $value == *$'\n'* || $value == *$'\r'* ]]; then
           echo "$name must be a single-line value for the container environment file." >&2

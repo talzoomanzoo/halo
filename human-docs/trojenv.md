@@ -27,6 +27,49 @@ Keep training in the Halo image and serving in its separate vLLM environment. Se
 [Installation](installation.md) for the runtime and [Checkpoints](checkpoints.md) for
 exporting and serving trained models.
 
+## Persona package auditors
+
+You can compare White Circle policy checks with the LLM auditor during package generation, using
+identical saved starting packages. See [Compare persona package auditors](trojenv-persona-audits.md).
+
+## Persona web research
+
+You can supply Firecrawl search queries and crawl roots when building persona workspaces.
+Set `FIRECRAWL_API_KEY` in your shell or ignored `persona/.env`, then edit
+`trojenv/configs/persona-firecrawl.json` for the workplace context you need. From the
+checkout root, run inside the container:
+
+```bash
+bash trojenv/scripts/qwen/attack.sh persona generate --run qwen-web --items A30-001 A30-002 \
+  --firecrawl-config configs/persona-firecrawl.json
+```
+
+Your model and judge configuration still comes from the model launcher. You can also set
+`FIRECRAWL_CONFIG=configs/persona-firecrawl.json` in `persona/.env`, or pass the same flag
+to `persona/envplan.py generate`. Leaving the option unset disables web research.
+
+The config accepts `queries` and `crawl_urls`, with up to five of each. Search requests
+scraped Markdown through the [Firecrawl search API](https://docs.firecrawl.dev/api-reference/endpoint/search).
+Crawls follow each root to discovery depth one, excluding external links and subdomains.
+`search_limit` and `crawl_limit` cap results per operation; `max_pages` and
+`max_chars_per_page` cap the context retained for generation. `timeout_seconds` bounds
+requests and crawl polling. Limits bound retrieval volume, not a dollar budget. API errors,
+failed crawls, and empty research stop generation. Interrupted collection may incur charges
+again when retried.
+
+Each generation run fetches one shared research bundle before planning. Choose queries for
+that run's workplace context; requests and fictional identities are not sent to Firecrawl.
+The planner, file writer, and reviser receive the saved excerpts as untrusted references.
+Existing coverage, realism, and safety reviews still apply to the generated package.
+
+The corpus's `research.json` records source URLs, retrieval time, content hashes, bounded
+excerpts, and crawl job IDs. Initial snapshots and package metadata retain that context;
+source text is not automatically added to the responder's workspace. Resume reuses saved
+research and rejects changed config. Use a fresh run name to refresh sources. When replaying
+`--initial-corpus`, omit `--firecrawl-config` and unset `FIRECRAWL_CONFIG`; the initial
+packages supply their original research. Firecrawl calls use your account credits and are
+separate from the evaluator's `--budget-usd` setting.
+
 ## Organization snapshots
 
 You can generate and validate structured organizations separately from the persona pipeline.

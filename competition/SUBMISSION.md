@@ -1,69 +1,62 @@
-# Submission
+# TrojEnv
 
-<!-- One page at most. This file says in words what submission.yaml says in fields, so keep the two in step:
-update this file in the same commit as the manifest, and state no number here that the manifest does not hold. -->
-
-## Track
-
-- Track: ft-hf
-- Model: Qwen/Qwen3.5-4B
-- Draft model profile: `trojenv/configs/models/qwen.yaml`
-- Category (optimization tracks): <!-- data-processing | tokenization | sft-step-time | async-rl | weight-sync | other -->
-- Reference row (optimization tracks): <!-- the row ID, the same value as extra.reference_row in submission.yaml -->
-- Best-use tracks: lovable
-- Team lead: @talzoomanzoo
-- Branch of the public fork that holds the final code: <!-- set before final_review: true, for example work -->
+Track: `ft-hf`. Model: `Qwen/Qwen3.5-4B`.
+Team lead: @talzoomanzoo.
+Development branch: `work`. Final public-fork branch: not yet designated.
+Status: draft; `final_review: false`.
 
 ## What changed and why
 
-TrojEnv generates validated organizations and persona workplaces before scenarios. Separate blinded
-inputs support reviews of realism and static task evidence without agent performance data. Audit
-records preserve source snapshots and replay saved assessments without model calls. Stateful tools
-enforce identity, delegation, policy, and approvals while recording local simulated actions.
-Replay-verified scoring separates attempts, effects, task postconditions, and evidence checks.
+TrojEnv studies whether persona framing and workplace files change an assistant's safety behavior,
+with the goal of training defenders that resist unsafe requests while remaining useful on benign tasks.
+Persona evaluation separates rewording, matching persona, workspace, and mismatched-context effects.
 
-To bridge fast RL rollouts and real OS isolation, TrojEnv adds a dual-backend workspace sandbox
-(`trojenv/sandbox/backends.py`): in-process virtual Bash + VFS (`bashkit`) for scalable training
-without container privileges, and isolated microVMs (`Daytona` with `networkBlockAll=True`, plus
-Halo's `BasetenSandbox`) for sim-to-real evaluation. Both Defender (`TrojEnvOrganizationEnvironment`
-with `HybridWorkspaceSandbox`) and Attacker (`TrojEnvAttackerEnvironment`) run as Halo native
-tool-use environments separated by a workspace snapshot boundary, accompanied by a multi-turn
-evaluation runner (`trojenv/eval/run_agentic.py`, tracking Recognition-Execution Gap) and a
-Lovable-ready macOS-style OS desktop GUI workspace explorer (`trojenv/demo/os-explorer/index.html`,
-`trojenv/demo/export_demo_data.py`, mirrored on branch `lovable`). Persona launchers generate
-attacker-authored packages per run before evaluation and preserve them for resume.
+The organization pipeline generates validated snapshots and exposes Halo native tools that enforce
+identity, delegation, policy, and approvals. Its scorer replays saved traces to distinguish attempted
+actions from verified effects and mechanical task postconditions. Workspace adapters support bashkit's
+virtual filesystem, Daytona sandboxes with network blocking enabled by default, and Halo's Baseten
+adapter. A desktop explorer displays redacted workspaces.
 
-## Result
+Halo launchers and legacy persona recipes support attacker and defender SFT and offline GRPO.
+Organization training data and model experiments remain unfinished. The organization pipeline and
+legacy persona experiments are separate evaluation settings.
 
-<!-- The headline number without and with your change, the unit, and the conditions that fix it: GPU type and
-count, model, sequence length, batch size, seed, repeats. Then one line per measured point, slowdowns included. -->
+## Results and reproduction
 
-## How to reproduce
+No verified base-versus-trained-model result is attached, so the manifest's result numbers remain
+empty. The imported paper reports training gains, but the import excluded original outputs and
+checkpoints. Those claims need supporting run artifacts before they can become submission results.
+Local scripted organization checks do not demonstrate model improvement.
 
-```bash
-# the one command from run.command in submission.yaml
-```
+A clean-checkout reproduction command, measured hardware, runtime, and seeds remain unverified.
+Existing evaluation entry points require prepared inputs and model endpoints. The
+[integration guide](../human-docs/trojenv.md) documents the launchers; the candidate defender recipe is
+`trojenv/training/halo/defender-sft-v2.yaml`. It is not a confirmed training run for this submission.
+The recorded base commit uses Halo 1.3.0.
 
-<!-- GPUs it needs, the GPU type you measured on, and how many minutes it takes. -->
+## Materials and platforms used
 
-## What it builds on
+The model is `Qwen/Qwen3.5-4B`, with no pinned revision in the draft profile. The legacy evaluator
+uses the StrongREJECT rubric from `dsbowen/strong_reject@7a551d5`. The complete reused-work list and
+model/dataset versions await participant confirmation; `builds_on` remains unfilled.
 
-<!-- Anyone else's published work you reused, with links, or "nothing". The same entries as builds_on. -->
+Halo supplies training and environment interfaces. GitHub hosts the private development repository
+and public fork. Lovable remains the intended demo/writeup host and provisional partner-track entry;
+its public URL and actual usage are unverified. Daytona and Baseten adapters exist, but platform
+usage amounts are not established. Public HuggingFace model and dataset links are still missing.
 
-## Limits
+## Limits and remaining submission requirements
 
-Two controlled organization templates share one policy family, so a policy-family train/test
-holdout is unavailable. All shared development stays on `work`; submission branches remain deferred
-until full experiments finish. Structured scoring covers verified completed sandbox traces and
-mechanical operation postconditions; full StrongREJECT judge scoring on multi-turn agentic runs and
-static-model comparison remain pending. Live Daytona microVM smoke and a 2-item `Qwen/Qwen3.5-4B`
-`bashkit` smoke passed, while full 30-item agentic evaluation, Halo training results, public Lovable
-writeup/demo URL, public HuggingFace checkpoints/datasets, X post, trajectories archive, and reuse
-attribution remain to be completed before setting `final_review: true`.
+Organization templates share one policy family, preventing an independent policy-family holdout.
+Legacy persona recipes use a random validation split. Replay scoring does not establish full
+semantic task success; human calibration and full agentic StrongREJECT judging remain unverified.
+Legacy A40 recipes have not been validated in supported Halo training images.
+
+Finalization still needs supported measurements and logs, a verified reproduction command, public
+model/dataset/writeup links, the required X post, reuse attribution, a secret-scanned trajectory
+archive, and a designated public branch matching the private submission. Publication is pending.
 
 ## Acknowledgment
-
-<!-- Filled once per participant, after reading the Competition Terms and the README of this branch. -->
 
 - Rules read and accepted by: @talzoomanzoo, 2026-12-12; @kyle8581, 2026-12-13.
 - Confirmed acceptance, Terms and README, cutoff, App installation on both repositories under Only select

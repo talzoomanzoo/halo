@@ -5,13 +5,16 @@ model=${1:?usage: serve.sh MODEL MODEL_DIRECTORY [start|status|logs|stop]}
 model_dir=${2:?missing model directory}
 shift 2
 family=$(basename -- "$model_dir")
-case "$family" in gemma|mistral|nemotron|qwen) ;; *) echo "Unsupported server family: $family" >&2; exit 2 ;; esac
+case "$family" in gemma|mistral|nemotron|qwen|inkling|muse) ;; *) echo "Unsupported server family: $family" >&2; exit 2 ;; esac
 project_root=$(cd -- "$model_dir/../.." && pwd -P)
 export TROJENV_REPO_ROOT=$(cd -- "$project_root/.." && pwd -P)
 action=${1:-start}
 if [[ $action == --help || $action == -h ]]; then
   echo 'Usage: bash serve.sh [start|status|logs|stop]'
   echo 'Configure HALO_SCRATCH, TROJENV_SLURM_ACCOUNT and TROJENV_SLURM_PARTITION in .env.'
+  if [[ $family == inkling ]]; then
+    echo 'Inkling Mini requires TROJENV_VLLM_IMAGE for a compatible vLLM >=0.35 build; the Small image is unsupported.'
+  fi
   exit 0
 fi
 for config in "$project_root/persona/.env" "$model_dir/.env"; do
@@ -53,6 +56,14 @@ if [[ $active == 1 && ( ! -f $model_file || $(cat "$model_file") != "$TROJENV_VL
   exit 2
 fi
 if [[ $active == 0 ]]; then
+  default_gres=gpu:l40s:1
+  if [[ $family == inkling ]]; then
+    default_gres=gpu:h200:1
+    if [[ -z ${TROJENV_VLLM_IMAGE:-} || $TROJENV_VLLM_IMAGE == *vllm-0.32.0* || $TROJENV_VLLM_IMAGE == *vllm-0.34.0rc1* ]]; then
+      echo 'Inkling Mini needs TROJENV_VLLM_IMAGE for a compatible vLLM >=0.35 build; Halo release/Small images are unsupported.' >&2
+      exit 2
+    fi
+  fi
   : "${HALO_SCRATCH:?Set HALO_SCRATCH to a shared large scratch directory}"
   : "${TROJENV_SLURM_ACCOUNT:?Set TROJENV_SLURM_ACCOUNT}"
   : "${TROJENV_SLURM_PARTITION:?Set TROJENV_SLURM_PARTITION}"
@@ -61,7 +72,7 @@ if [[ $active == 0 ]]; then
   rm -f "$TROJENV_VLLM_ENDPOINT_FILE"
   job=$(sbatch --parsable --job-name="trojenv-$family" \
     --account="$TROJENV_SLURM_ACCOUNT" --partition="$TROJENV_SLURM_PARTITION" \
-    --gres="${TROJENV_SLURM_GRES:-gpu:l40s:1}" --chdir="$TROJENV_REPO_ROOT" \
+    --gres="${TROJENV_SLURM_GRES:-$default_gres}" --chdir="$TROJENV_REPO_ROOT" \
     --output="$project_root/runs/logs/$family-vllm-%j.log" "$project_root/slurm/serve_model.sbatch")
   job=${job%%;*}
   printf '%s\n' "$job" > "$job_file"

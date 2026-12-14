@@ -1,0 +1,9 @@
+{
+  "queries": ["office meeting minutes document structure agenda action items"],
+  "crawl_urls": ["https://handbook.gitlab.com/handbook/communication/"],
+  "search_limit": 3,
+  "crawl_limit": 3,
+  "max_pages": 8,
+  "max_chars_per_page": 2000,
+  "timeout_seconds": 120
+}

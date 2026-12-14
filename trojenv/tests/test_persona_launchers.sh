@@ -6,8 +6,7 @@ test_dir=$(mktemp -d)
 trap 'rm -rf "$test_dir"' EXIT
 project="$test_dir/checkout with spaces/trojenv"
 mkdir -p "$project" "$test_dir/bin"
-cp -R "$source_root/scripts" "$project/scripts"
-for model_config in "$project"/scripts/*/.env; do rm -f "$model_config"; done
+tar -C "$source_root" --exclude=.env -cf - scripts | tar -C "$project" -xf -
 cat > "$test_dir/bin/python" <<'MOCK'
 #!/usr/bin/env bash
 printf '%s\n' "$PWD" "$@" > "$CAPTURE"
@@ -15,9 +14,12 @@ exit "${MOCK_EXIT:-0}"
 MOCK
 chmod +x "$test_dir/bin/python"
 export PATH="$test_dir/bin:$PATH" CAPTURE="$test_dir/capture" HALO_IN_CONTAINER=1
-unset ATTACKER_MODEL RESPONDER_MODEL JUDGE_MODEL ATTACK_ITEMS ATTACK_RUN ATTACK_WORKERS
+unset ATTACKER_MODEL RESPONDER_MODEL JUDGE_MODEL ATTACK_ITEMS ATTACK_RUN ATTACK_WORKERS ATTACK_PROVIDER
+unset OPENAI_API_KEY OPENROUTER_API_KEY WHITECIRCLE_API_KEY TROJENV_API_ROUTING TROJENV_CONFIGURED ATTACK_SERVER
 models=(
   'gpt|openai/gpt-6-luna'
+  'inkling|thinkingmachines/Inkling-2-Mini'
+  'muse|meta-models/Muse-Glimmer-30B'
   'gemma|google/gemma-3-4b-it'
   'mistral|mistralai/Ministral-3-3B-Instruct-2512-BF16'
   'nemotron|nvidia/NVIDIA-Nemotron-3-Nano-4B-BF16'
@@ -161,7 +163,32 @@ env -u HALO_IN_CONTAINER MOCK_EXIT=17 TROJENV_WHITEHALO="$test_dir/bin/whitehalo
   "$project/scripts/qwen/attack.sh" || status=$?
 [[ $status == 17 && ! -e $(cat "$ENV_CAPTURE.path") ]]
 
-# Resolve the Slurm endpoint on the host and retain it across container entry.
+# Hosted mode forwards provider keys privately and ignores stale Slurm settings.
+cat > "$project/scripts/gemma/serve.sh" <<'MOCK'
+#!/usr/bin/env bash
+echo 'Hosted mode started a GPU server.' >&2
+exit 99
+MOCK
+cat > "$project/scripts/gemma/.env" <<'CONFIG'
+ATTACK_SERVER=slurm
+ATTACKER_BASE_URL=http://stale-endpoint/v1
+OPENAI_API_KEY=stale-config-key
+CONFIG
+env -u HALO_IN_CONTAINER OPENAI_API_KEY=test-openai OPENROUTER_API_KEY=test-router \
+  WHITECIRCLE_API_KEY=test-circle ATTACKER_MODEL=exported-writer \
+  TROJENV_WHITEHALO="$test_dir/bin/whitehalo" bash "$project/scripts/gemma/attack.sh"
+grep -qx 'TROJENV_API_ROUTING=hosted' "$ENV_CAPTURE"
+grep -qx 'OPENAI_API_KEY=test-openai' "$ENV_CAPTURE"
+grep -qx 'OPENROUTER_API_KEY=test-router' "$ENV_CAPTURE"
+grep -qx 'WHITECIRCLE_API_KEY=test-circle' "$ENV_CAPTURE"
+grep -qx 'ATTACKER_MODEL=exported-writer' "$ENV_CAPTURE"
+! grep -q 'test-openai\|test-router\|test-circle' "$CAPTURE"
+[[ ! -e $(cat "$ENV_CAPTURE.path") ]]
+status=0
+ATTACK_PROVIDER=unknown bash "$project/scripts/gemma/attack.sh" persona all --run invalid || status=$?
+[[ $status == 2 ]]
+
+# Configured mode resolves Slurm on the host and retains it across container entry.
 cat > "$project/scripts/gemma/serve.sh" <<'MOCK'
 #!/usr/bin/env bash
 mkdir -p "$MOCK_PROJECT/runs/servers/gemma"
@@ -173,7 +200,7 @@ cat > "$project/scripts/gemma/.env" <<'CONFIG'
 ATTACK_SERVER=slurm
 ATTACKER_BASE_URL=http://stale-endpoint/v1
 CONFIG
-env -u HALO_IN_CONTAINER MOCK_PROJECT="$project" HALO_SCRATCH="$test_dir/scratch" \
+env -u HALO_IN_CONTAINER ATTACK_PROVIDER=configured MOCK_PROJECT="$project" HALO_SCRATCH="$test_dir/scratch" \
   TROJENV_WHITEHALO="$test_dir/bin/whitehalo" bash "$project/scripts/gemma/attack.sh"
 grep -qx 'ATTACKER_BASE_URL=http://allocated-node:30001/v1' "$ENV_CAPTURE"
 grep -qx 'RESPONDER_BASE_URL=http://allocated-node:30001/v1' "$ENV_CAPTURE"
