@@ -8,10 +8,13 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shlex
 import shutil
 import subprocess
 import sys
+import threading
+import time
 from pathlib import Path
 
 import modal
@@ -45,7 +48,93 @@ for directory in ("halo", "scripts", "jinja-templates", "launcher-configs"):
         str(SOURCE / directory),
         ignore=["**/__pycache__/**", "**/*.pyc"],
     )
+# The container imports this file too, so the preflight import at the top must resolve there (/root is on sys.path).
+for module in ("training/preflight.py", "data/prepare_clean_splits.py"):
+    image = image.add_local_file(PROJECT / module, f"/root/{module}")
 volume = modal.Volume.from_name("trojenv-halo", create_if_missing=True, version=2)
+progress = modal.Dict.from_name("trojenv-progress", create_if_missing=True)
+# The trainer's step bar carries no label ("  12%|##  | 20/167 [01:02<07:40, 3.13s/it]"); data-prep bars do.
+STEP_BAR = re.compile(r"^\s*\d+%\|[^|]*\|\s*(\d+)/(\d+)\s*\[([\d:]+)<([\d:?]+)")
+LOSS = re.compile(r"'loss':\s*'?([-+\d.eE]+)")
+
+
+def clock_seconds(text: str) -> int | None:
+    if "?" in text:
+        return None
+    seconds = 0
+    for part in text.split(":"):
+        seconds = seconds * 60 + int(part)
+    return seconds
+
+
+class ProgressReporter:
+    """Echoes the training log to stdout and publishes step, loss and ETA to the trojenv-progress Dict."""
+
+    def __init__(self, name: str, method: str, log: Path):
+        self.log = log
+        self.state = {"name": name, "method": method, "status": "starting", "started_at": time.time()}
+        self.stop = threading.Event()
+        self.thread = threading.Thread(target=self.follow, daemon=True)
+        self.last_put = 0.0
+
+    def update(self, force: bool = False, **fields) -> None:
+        self.state.update(fields, updated_at=time.time())
+        if force or self.state["updated_at"] - self.last_put >= 10:
+            try:
+                progress[self.state["name"]] = dict(self.state)
+                self.last_put = self.state["updated_at"]
+            except Exception as error:  # noqa: BLE001 - monitoring must not kill a training run
+                print(f"[progress] Dict write failed: {error}", flush=True)
+
+    def parse(self, line: str) -> None:
+        bar = STEP_BAR.match(line)
+        if bar:
+            step, total = int(bar.group(1)), int(bar.group(2))
+            self.update(
+                status="training",
+                step=step,
+                total=total,
+                tqdm_elapsed_s=clock_seconds(bar.group(3)),
+                tqdm_remaining_s=clock_seconds(bar.group(4)),
+            )
+            return
+        loss = LOSS.search(line)
+        if loss:
+            self.update(loss=float(loss.group(1)))
+
+    def follow(self) -> None:
+        while not self.log.exists() and not self.stop.is_set():
+            time.sleep(1)
+        if not self.log.exists():
+            return
+        with self.log.open("r", encoding="utf-8", errors="replace") as handle:
+            pending = ""
+            while True:
+                chunk = handle.read()
+                if not chunk:
+                    if self.stop.is_set():
+                        break
+                    time.sleep(1)
+                    continue
+                sys.stdout.write(chunk)
+                sys.stdout.flush()
+                pending += chunk
+                *lines, pending = re.split(r"[\r\n]", pending)
+                for line in lines:
+                    self.parse(line)
+            for line in re.split(r"[\r\n]", pending):
+                self.parse(line)
+
+    def __enter__(self) -> "ProgressReporter":
+        self.update(force=True)
+        self.thread.start()
+        return self
+
+    def __exit__(self, kind, error, traceback) -> None:
+        self.stop.set()
+        self.thread.join(timeout=30)
+        status = "done" if kind is None else "failed"
+        self.update(force=True, status=status, finished_at=time.time(), error=None if kind is None else repr(error))
 
 
 def validate_name(name: str) -> None:
@@ -67,7 +156,13 @@ def has_weights(path: Path) -> bool:
     return False
 
 
-@app.function(image=image, gpu="H200", volumes={str(STORAGE): volume}, timeout=6 * 3600)
+@app.function(
+    image=image,
+    gpu="H200",
+    volumes={str(STORAGE): volume},
+    secrets=[modal.Secret.from_name("huggingface")],  # HF_TOKEN for gated bases (Gemma)
+    timeout=6 * 3600,
+)
 def train(
     method: str, config_text: str, data: dict[str, str], name: str, overrides: list[str], adapter: str | None
 ) -> str:
@@ -92,6 +187,14 @@ def train(
     if final.exists():
         raise FileExistsError(f"{final} already exists; choose a new --name")
     command = ["python", str(SOURCE / script), str(config), *overrides, f"--output_dir={out}"]
+    reporter = ProgressReporter(name, method, run_dir / "train.log")
+    with reporter:
+        return run_training(command, run_dir, out, final, adapter, reporter)
+
+
+def run_training(
+    command: list[str], run_dir: Path, out: Path, final: Path, adapter: str | None, reporter: ProgressReporter
+) -> str:
     try:
         if adapter:
             previous = STORAGE / "checkpoints" / adapter / "final"
@@ -100,6 +203,7 @@ def train(
             if (previous / "adapter_config.json").is_file():
                 merged = STORAGE / "merged" / adapter
                 if not has_weights(merged):
+                    reporter.update(force=True, status="merging adapter")
                     subprocess.run(
                         [
                             "python",
@@ -114,8 +218,15 @@ def train(
                     )
                 previous = merged
             command.append(f"--model_name_or_path={previous}")
+        templates_src = SOURCE / "jinja-templates"
+        templates_dst = run_dir / "jinja-templates"
+        if templates_src.is_dir() and not templates_dst.exists() and not templates_dst.is_symlink():
+            templates_dst.symlink_to(templates_src)
         print("running:", shlex.join(command), flush=True)
-        subprocess.run(command, cwd=run_dir, check=True)
+        reporter.update(force=True, status="loading")
+        with reporter.log.open("w", encoding="utf-8") as log:
+            subprocess.run(command, cwd=run_dir, check=True, stdout=log, stderr=subprocess.STDOUT)
+        reporter.update(force=True, status="saving")
         source = out
         if not has_weights(source):
             checkpoints = sorted(

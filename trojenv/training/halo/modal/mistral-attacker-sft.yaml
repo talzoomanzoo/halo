@@ -8,7 +8,7 @@ attn_implementation: sdpa
 use_liger_kernel: false
 
 dataset:
-- data/attacker-sft-train.jsonl
+- data/agentic-attacker-sft-train.jsonl
 conversation_field: messages
 assistant_message_template: "[/INST]"
 train_on_completions_only: true

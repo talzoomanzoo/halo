@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>TrojEnv · Modal training monitor</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root {
+    --bg: #0f1115; --panel: #171a21; --line: #262a33; --text: #e6e8ec; --muted: #8b919c;
+    --done: #3fb27f; --run: #4c8dff; --fail: #e5534b; --stale: #d29922; --pend: #3a3f4a;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.45 -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); }
+  header { padding: 20px 28px 8px; display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; }
+  h1 { font-size: 18px; margin: 0; font-weight: 600; }
+  .muted { color: var(--muted); }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; padding: 12px 28px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+  .card .label { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+  .card .value { font-size: 24px; font-weight: 600; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .card .sub { color: var(--muted); font-size: 12px; margin-top: 2px; }
+  .meter { height: 6px; background: var(--pend); border-radius: 3px; margin-top: 8px; overflow: hidden; }
+  .meter > div { height: 100%; background: var(--run); }
+  table { width: calc(100% - 56px); margin: 8px 28px 28px; border-collapse: collapse; background: var(--panel);
+          border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  th, td { padding: 10px 12px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+  th { font-size: 12px; color: var(--muted); font-weight: 500; text-transform: uppercase; letter-spacing: .04em; }
+  td.model { font-weight: 600; white-space: nowrap; }
+  .cell { min-width: 120px; font-variant-numeric: tabular-nums; }
+  .badge { display: inline-block; font-size: 11px; padding: 1px 7px; border-radius: 9px; background: var(--pend); }
+  .s-done { background: var(--done); color: #06140d; }
+  .s-training, .s-loading, .s-starting, .s-saving, .s-merging { background: var(--run); color: #fff; }
+  .s-failed { background: var(--fail); color: #fff; }
+  .s-stale { background: var(--stale); color: #1b1300; }
+  .where { font-size: 11px; color: var(--muted); margin-left: 4px; }
+  .bar { height: 4px; background: var(--pend); border-radius: 2px; margin: 6px 0 4px; overflow: hidden; }
+  .bar > div { height: 100%; background: var(--run); }
+  .small { font-size: 12px; color: var(--muted); }
+  .err { margin: 0 28px 12px; padding: 10px 14px; border: 1px solid var(--fail); border-radius: 8px; color: #f5b3ae; }
+  footer { padding: 0 28px 24px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>TrojEnv · Modal training monitor</h1>
+  <span class="muted" id="updated">loading…</span>
+</header>
+<div id="errors"></div>
+<section class="cards" id="cards"></section>
+<table>
+  <thead><tr id="head"></tr></thead>
+  <tbody id="rows"></tbody>
+</table>
+<footer class="small">
+  Spent = Modal's metered cost (lags by up to an hour) or the live GPU estimate (wall time × H200 rate), whichever is higher.
+  Pending stages show planned durations; a running stage shows its trainer's own remaining time.
+  The credit budget is read from <code>~/.config/trojenv/modal-budget</code> on the collector host.
+</footer>
+<script>
+// Served locally next to runs/, or by training/modal_dashboard.py at its root with the snapshot at /data.
+const DATA_URL = location.pathname.endsWith("modal-monitor.html") ? "runs/monitor/modal.json" : "data";
+const RUNNING = new Set(["training", "loading", "starting", "saving", "merging adapter"]);
+const fmt = s => {
+  if (s == null) return "–";
+  s = Math.max(0, Math.round(s));
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60);
+  return h ? `${h}h ${String(m).padStart(2, "0")}m` : `${m}m ${String(s % 60).padStart(2, "0")}s`;
+};
+const usd = x => x == null ? "–" : `$${x.toFixed(2)}`;
+const esc = t => String(t).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+
+function card(label, value, sub = "", meter = null) {
+  const bar = meter == null ? "" : `<div class="meter"><div style="width:${Math.min(100, meter * 100)}%"></div></div>`;
+  return `<div class="card"><div class="label">${label}</div><div class="value">${value}</div><div class="sub">${sub}</div>${bar}</div>`;
+}
+
+function stageCell(s) {
+  const status = s.status === "merging adapter" ? "merging" : s.status;
+  let html = `<span class="badge s-${status}">${esc(s.status)}</span>${s.where === "cluster" ? '<span class="where">cluster</span>' : ""}`;
+  if (s.total) {
+    const frac = (s.step || 0) / s.total;
+    html += `<div class="bar"><div style="width:${frac * 100}%"></div></div><div>${s.step}/${s.total} steps</div>`;
+  }
+  if (s.loss != null) html += `<div class="small">loss ${s.loss.toFixed(4)}</div>`;
+  if (s.status === "done" || s.status === "failed") {
+    if (s.elapsed_s != null) html += `<div class="small">took ${fmt(s.elapsed_s)} · ${usd(s.gpu_cost)}</div>`;
+  } else if (RUNNING.has(s.status) || s.status === "stale") {
+    html += `<div class="small">ETA ${fmt(s.remaining_s)} · ${usd(s.gpu_cost)} so far</div>`;
+  } else {
+    html += `<div class="small">planned ~${fmt(s.planned_s)}</div>`;
+  }
+  if (s.error) html += `<div class="small" style="color:#f5b3ae">${esc(s.error).slice(0, 160)}</div>`;
+  return `<td class="cell">${html}</td>`;
+}
+
+async function refresh() {
+  let data;
+  try {
+    const response = await fetch(`${DATA_URL}?t=${Date.now()}`);
+    data = await response.json();
+  } catch (error) {
+    document.getElementById("updated").textContent = `cannot read ${DATA_URL} (${error})`;
+    return;
+  }
+  const age = Date.now() / 1000 - data.updated_at;
+  document.getElementById("updated").textContent =
+    `collector updated ${new Date(data.updated_at * 1000).toLocaleTimeString()} (${Math.round(age)}s ago)` +
+    (age > 120 ? " — collector looks stopped" : "");
+  document.getElementById("errors").innerHTML = data.errors.map(e => `<div class="err">${esc(e)}</div>`).join("");
+
+  const stages = data.models.flatMap(m => m.stages);
+  const running = stages.filter(s => RUNNING.has(s.status) && s.where === "modal").length;
+  const done = stages.filter(s => s.status === "done").length;
+  const c = data.cost;
+  const spent = c.spent;
+  const longest = Math.max(...data.models.map(m => m.remaining_s));
+  const total = data.models.reduce((a, m) => a + m.remaining_s, 0);
+  const estFinish = new Date(Date.now() + longest * 1000).toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"});
+  const toCutoff = data.cutoff_utc ? data.cutoff_utc - Date.now() / 1000 : null;
+  const ag = data.agentic || {};
+  const pilot = ag["pilot-attacker.jsonl"];
+  const fullAtk = ag["attacker-full.jsonl"];
+  const agVal = fullAtk ? `${fullAtk.accepted}/${fullAtk.total}` : (pilot ? `pilot ${pilot.accepted}/${pilot.total}` : "running");
+  const agSub = fullAtk
+    ? "attacker-full.jsonl accepted/total"
+    : (pilot ? Object.entries(pilot.by_grounding || {}).map(([k, v]) => `${k} ${v.accepted}/${v.total}`).join(" · ") : "6-item grounding pilot");
+  const apis = data.api_credits || {};
+  const fc = apis.firecrawl || {};
+  const tv = apis.tavily || {};
+  const nb = apis.nebius || {};
+  const fmtTok = n => n == null ? "–" : (n >= 1e6 ? `${(n / 1e6).toFixed(2)}M` : (n >= 1e3 ? `${(n / 1e3).toFixed(0)}k` : String(n)));
+  document.getElementById("cards").innerHTML = [
+    card("Modal spent", usd(spent), `metered ${usd(c.billed_metered)} · billed ${usd(c.billed)} · live GPU ${usd(c.live_gpu_estimate)}`),
+    card("Modal credit left", c.budget == null ? "set budget" : usd(c.remaining),
+         c.budget == null ? "no budget file yet" : `of ${usd(c.budget)}`,
+         c.budget ? spent / c.budget : null),
+    card("Burn rate", `${usd(running * c.h200_per_hour)}/h`, `${running} H200 running`),
+    card("Stages done", `${done}/${stages.length}`, `${data.models.length} models tracked`, done / stages.length),
+    card("Est. finish", estFinish, `parallel ${fmt(longest)} · serial ${fmt(total)}`),
+    card("To cutoff", fmt(toCutoff), "Dec 13 11:59 PM PT / Dec 14 02:59 AM ET"),
+    card("Agentic data", agVal, agSub),
+    card("Firecrawl", fc.remaining != null ? `${fc.remaining.toLocaleString()} cr` : (fc.error || "–"),
+         fc.plan_credits != null ? `plan ${fc.plan_credits.toLocaleString()} cr/mo` : "v2 credit usage"),
+    card("Tavily", tv.remaining != null ? `${tv.remaining.toLocaleString()} left` : (tv.error || "–"),
+         tv.limit != null ? `used ${tv.used}/${tv.limit}` : "search quota"),
+    card("Nebius tokens", `${fmtTok((nb.tokens_in || 0) + (nb.tokens_out || 0))}`,
+         `in ${fmtTok(nb.tokens_in || 0)} · out ${fmtTok(nb.tokens_out || 0)}`),
+  ].join("");
+
+  document.getElementById("head").innerHTML =
+    "<th>Model</th>" + data.models[0].stages.map(s => `<th>${esc(s.stage)}</th>`).join("") + "<th>Remaining</th>";
+  document.getElementById("rows").innerHTML = data.models.map(m => {
+    const label = m.hub ? `${esc(m.model)}<div class="small">${esc(m.track)} · ${esc(m.hub)} (${esc(m.mode)})</div>` : esc(m.model);
+    return `<tr><td class="model">${label}</td>${m.stages.map(stageCell).join("")}<td class="cell"><b>${fmt(m.remaining_s)}</b></td></tr>`;
+  }).join("");
+}
+refresh();
+setInterval(refresh, 10000);
+</script>
+</body>
+</html>

@@ -1,0 +1,22 @@
+# Draft experiment profile. No launcher consumes this file.
+# Shared settings are documented in common.yaml; this is not a Halo training recipe.
+schema: 1
+status: "ready_for_modal_smoke"
+common_profile: "trojenv/configs/models/common.yaml"
+track: "ft-meta"
+model: "meta-models/Muse-Glimmer-30B"
+tokenizer: "meta-models/Muse-Glimmer-30B"
+revision: "1297fd7dfeac4598948a5d15886968435c81c2b7"
+chat_template_override: "jinja-templates/muse-glimmer/muse-glimmer-reasoning-effort.jinja"
+tool_parser: "muse_glimmer"
+compatibility: "Officially supported Muse Glimmer 30B (muse_glimmer, Apache-2.0, ungated): 29.78B dense composite (~60 GB bf16) trains LoRA on 1x H200 (measured ~89.8 GiB peak at r64, 2,505 tok/s) for SFT and offline GRPO."
+checkpoint_validated: false
+environmental_grpo: "unvalidated"
+blockers:
+  - "Must use LoRA (use_peft: true) targeting language_model.layers.*.(self_attn.(original_attention.)?(q_proj|k_proj|v_proj|o_proj)|mlp.(gate_proj|up_proj|down_proj)) on 1x H200."
+  - "Must NOT set text_only_model: true (refused; composite loads whole with vision tower frozen)."
+  - "Must set use_liger_kernel: false, force_chat_template: true, chat_template: jinja-templates/muse-glimmer/muse-glimmer-reasoning-effort.jinja, and assistant_message_template: '<|start|>assistant'."
+  - "For offline GRPO, set use_chunked_grpo_logprobs: true (202k vocab head with MuseHeadTransform)."
+output_repository: null
+proposed_output_repository_name: "halo-workspace-muse-glimmer-30b"
+model_card: "https://huggingface.co/meta-models/Muse-Glimmer-30B"

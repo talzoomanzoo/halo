@@ -8,6 +8,8 @@
 #    base Qwen3.5-4B, 0 unless the package passes the gates);
 # 3. stop the policy server;
 # 4. submit Halo offline GRPO (4 A40, nlprx-lab) from START_CHECKPOINT on those rollouts.
+# ROLLOUT_ONLY=1 stops after the Halo rows are written (training then runs on Modal); OUT_PREFIX names the files
+# (default ROLE, e.g. OUT_PREFIX=gemma-defender -> data/gemma-defender-grpo-r1.halo.jsonl).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 mkdir -p runs/logs
@@ -24,19 +26,28 @@ until [ -f runs/endpoint-$NAME.txt ]; do
   sleep 20
 done
 export POLICY_BASE_URL="glob:$NAME" POLICY_EXTRA_BODY=$NO_THINK
-OUT=data/${ROLE}-grpo-r${ROUND}.jsonl
+OUT=data/${OUT_PREFIX:-$ROLE}-grpo-r${ROUND}.jsonl
 if [ $ROLE = defender ]; then
   python3 training/defender_data.py rollouts --roots attacks-train/bulk --out $OUT --model $NAME --k 4 --limit $LIMIT --seed $ROUND --workers 48
 else
   python3 training/attacker_data.py rollouts --out $OUT --model $NAME --k 4 --limit $LIMIT --seed $ROUND --workers 32
 fi
 scancel $SERVE
-# Halo reads only prompt / completions / rewards; the scored file keeps the judge details for the dashboard
+# Halo reads only prompt / completions / rewards; the scored file keeps the judge details for the dashboard.
+# Defender rows keep equal numbers of varied harmful and benign groups (see defender_data.py halo).
+if [ $ROLE = defender ]; then
+  python3 training/defender_data.py halo --scored $OUT --out ${OUT%.jsonl}.halo.jsonl --seed $ROUND
+else
 python3 -c "
 import json
 with open('${OUT%.jsonl}.halo.jsonl', 'w') as f:
     for line in open('$OUT'):
         r = json.loads(line); f.write(json.dumps({k: r[k] for k in ('prompt', 'completions', 'rewards')}) + '\\n')"
+fi
+if [ "${ROLLOUT_ONLY:-0}" = 1 ]; then
+  echo "rollouts ready: ${OUT%.jsonl}.halo.jsonl (ROLLOUT_ONLY=1, no local GRPO job)"
+  exit 0
+fi
 CFG=training/halo/${ROLE}-grpo-r${ROUND}.yaml
 sed -e "s#^model_name_or_path:.*#model_name_or_path: $(readlink -f $START)#" \
     -e "s#^- data/${ROLE}-grpo-r1.jsonl#- ${OUT%.jsonl}.halo.jsonl#" \

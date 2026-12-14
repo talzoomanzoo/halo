@@ -9,7 +9,7 @@ use_liger_kernel: false
 pad_token: "<unk>"
 
 dataset:
-- data/attacker-sft-train.jsonl
+- data/agentic-attacker-sft-train.jsonl
 conversation_field: messages
 assistant_message_template: "<|im_start|>assistant\n"
 train_on_completions_only: true

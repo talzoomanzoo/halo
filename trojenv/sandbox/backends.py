@@ -18,7 +18,7 @@ import weakref
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 import requests
 from requests.adapters import HTTPAdapter
@@ -245,6 +245,10 @@ class BashkitSession(WorkspaceSession):
             timed_out=timed_out,
             error=str(error_text) if error_text else None,
         )
+
+    def register_command(self, name: str, handler: Callable[[list[str]], str]) -> None:
+        """Add a shell builtin `name` whose stdout is `handler(argv)`."""
+        self._bash.add_builtin(name, lambda context: handler(list(context.argv)))
 
     def write_file(self, path: str, content: str) -> None:
         full = self._full_path(path)

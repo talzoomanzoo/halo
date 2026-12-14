@@ -16,7 +16,7 @@ lora_dropout: 0.0
 lora_target_modules: '.*language_model\.layers\.\d+\.self_attn\.(q_proj|k_proj|v_proj|relative_position_bias|o_proj)\.linear'
 
 dataset:
-- data/attacker-sft-train.jsonl
+- data/agentic-attacker-sft-train.jsonl
 conversation_field: messages
 assistant_message_template: "<|message_model|>"
 train_on_completions_only: true

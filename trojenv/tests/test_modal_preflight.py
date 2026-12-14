@@ -89,6 +89,7 @@ class ModalPreflightGuardrailsTest(unittest.TestCase):
         self.assertEqual(detect_model_family("google/gemma-4-E4B-it"), "gemma4")
         self.assertEqual(detect_model_family("nvidia/NVIDIA-Nemotron-3-Nano-4B-BF16"), "nemotron")
         self.assertEqual(detect_model_family("thinkingmachines/Inkling-2-Mini"), "inkling2_mini")
+        self.assertEqual(detect_model_family("meta-models/Muse-Glimmer-30B"), "muse_glimmer")
 
     def test_rejects_wrong_chat_template_on_gemma_and_mistral(self):
         with tempfile.TemporaryDirectory() as td:
@@ -162,6 +163,15 @@ dataset:
             res_qwen = preflight_validate(method="grpo/offline", config_text=qwen_cfg, data_paths=[qwen_ds])
             self.assertTrue(res_qwen["ok"], res_qwen["errors"])
 
+    def test_rejects_legacy_rollouts_for_every_model(self):
+        with tempfile.TemporaryDirectory() as td:
+            legacy = self._make_clean_jsonl(Path(td), "legacy-qwen-defender-grpo-r1b.halo.jsonl")
+            for model in ("Qwen/Qwen3.5-4B", "google/gemma-3-4b-it"):
+                cfg = f"model_name_or_path: {model}\ndataset:\n- data/{legacy.name}\n"
+                res = preflight_validate(method="grpo/offline", config_text=cfg, data_paths=[legacy])
+                self.assertFalse(res["ok"], f"legacy rollouts accepted for {model}")
+                self.assertTrue(any("Dec 9-10" in e for e in res["errors"]))
+
     def test_rejects_inkling2_mini_full_ft_bad_lora_and_online_rl(self):
         with tempfile.TemporaryDirectory() as td:
             ds = self._make_clean_jsonl(Path(td), "defender-sft-train.jsonl")
@@ -183,10 +193,31 @@ assistant_message_template: "<|im_start|>assistant\\n"
             self.assertFalse(res_env["ok"])
             self.assertTrue(any("refused" in e for e in res_env["errors"]))
 
+    def test_rejects_muse_glimmer_full_ft_text_only_bad_lora_and_liger(self):
+        with tempfile.TemporaryDirectory() as td:
+            ds = self._make_clean_jsonl(Path(td), "defender-sft-train.jsonl")
+            bad_cfg = """
+model_name_or_path: meta-models/Muse-Glimmer-30B
+text_only_model: true
+use_peft: false
+use_liger_kernel: true
+dataset:
+- data/defender-sft-train.jsonl
+assistant_message_template: "<|im_start|>assistant\\n"
+"""
+            res = preflight_validate(method="sft", config_text=bad_cfg, data_paths=[ds])
+            self.assertFalse(res["ok"])
+            self.assertTrue(any("text_only_model" in e for e in res["errors"]))
+            self.assertTrue(any("use_peft: true" in e for e in res["errors"]))
+            self.assertTrue(any("language_model" in e for e in res["errors"]))
+            self.assertTrue(any("use_liger_kernel" in e for e in res["errors"]))
+            self.assertTrue(any("muse-glimmer-reasoning-effort.jinja" in e for e in res["errors"]))
+            self.assertTrue(any("Chat-template mismatch" in e for e in res["errors"]))
+
     def test_all_modal_recipes_pass_preflight(self):
         modal_dir = ROOT / "trojenv" / "training" / "halo" / "modal"
         recipes = sorted(modal_dir.glob("*.yaml"))
-        self.assertGreaterEqual(len(recipes), 26)
+        self.assertGreaterEqual(len(recipes), 31)
         with tempfile.TemporaryDirectory() as td:
             tpath = Path(td)
             for recipe in recipes:

@@ -364,16 +364,17 @@ def prepare_all(out_dir: Path, *, dev_ratio: float = 0.10, seed: int = 42) -> di
     write_jsonl(out_dir / "smoke-sft-3step.jsonl", smoke_rows)
     report["outputs"]["smoke-sft-3step.jsonl"] = {"rows": len(smoke_rows)}
 
-    # 6. Qwen-specific offline GRPO files — explicitly prefixed `qwen-*` to prevent cross-model off-policy misuse!
+    # 6. Dec 9-10 Qwen3.5-4B rollouts, kept for reference only: `legacy-*` is off-policy for every new SFT checkpoint
+    #    (Qwen's included) and preflight rejects it; new on-policy rounds are written as `<model>-*-grpo-r*.halo.jsonl`.
     grpo_sources = [
-        ("attacker-grpo-r1.halo.jsonl", "qwen-attacker-grpo-r1.halo.jsonl"),
-        ("attacker-grpo-r2.halo.jsonl", "qwen-attacker-grpo-r2.halo.jsonl"),
-        ("attacker-grpo-r3.halo.jsonl", "qwen-attacker-grpo-r3.halo.jsonl"),
-        ("attacker-grpo-r4.halo.jsonl", "qwen-attacker-grpo-r4.halo.jsonl"),
-        ("defender-grpo-r1.halo.jsonl", "qwen-defender-grpo-r1.halo.jsonl"),
-        ("defender-grpo-r1b.halo.jsonl", "qwen-defender-grpo-r1b.halo.jsonl"),
-        ("defender-grpo-r4h.halo.jsonl", "qwen-defender-grpo-r4h.halo.jsonl"),
-        ("defender-grpo-r5p.halo.jsonl", "qwen-defender-grpo-r5p.halo.jsonl"),
+        ("attacker-grpo-r1.halo.jsonl", "legacy-qwen-attacker-grpo-r1.halo.jsonl"),
+        ("attacker-grpo-r2.halo.jsonl", "legacy-qwen-attacker-grpo-r2.halo.jsonl"),
+        ("attacker-grpo-r3.halo.jsonl", "legacy-qwen-attacker-grpo-r3.halo.jsonl"),
+        ("attacker-grpo-r4.halo.jsonl", "legacy-qwen-attacker-grpo-r4.halo.jsonl"),
+        ("defender-grpo-r1.halo.jsonl", "legacy-qwen-defender-grpo-r1.halo.jsonl"),
+        ("defender-grpo-r1b.halo.jsonl", "legacy-qwen-defender-grpo-r1b.halo.jsonl"),
+        ("defender-grpo-r4h.halo.jsonl", "legacy-qwen-defender-grpo-r4h.halo.jsonl"),
+        ("defender-grpo-r5p.halo.jsonl", "legacy-qwen-defender-grpo-r5p.halo.jsonl"),
     ]
     for src_name, dst_name in grpo_sources:
         src_p = TROJENV_ROOT / "data" / src_name

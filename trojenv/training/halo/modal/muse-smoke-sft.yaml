@@ -1,0 +1,46 @@
+# 3-step Modal 1x H200 smoke test — meta-models/Muse-Glimmer-30B (ft-meta)
+# Dense 29.78B VLM composite (Apache-2.0, ungated, ~60 GB bf16 weights; ~89.8 GiB peak at LoRA r64).
+# Officially supported on 1x H200 via language-model regex LoRA (examples/sft/muse_glimmer/muse-glimmer-30b-ultrachat-lora.yaml).
+model_name_or_path: meta-models/Muse-Glimmer-30B
+model_revision: 1297fd7dfeac4598948a5d15886968435c81c2b7
+use_liger_kernel: false
+
+use_peft: true
+lora_r: 32
+lora_alpha: 64
+lora_dropout: 0.0
+lora_target_modules: '.*language_model\.layers\.\d+\.(self_attn\.(original_attention\.)?(q_proj|k_proj|v_proj|o_proj)|mlp\.(gate_proj|up_proj|down_proj))'
+
+dataset:
+- data/smoke-sft-3step.jsonl
+conversation_field: messages
+chat_template: jinja-templates/muse-glimmer/muse-glimmer-reasoning-effort.jinja
+force_chat_template: true
+assistant_message_template: "<|start|>assistant"
+train_on_completions_only: true
+test_size: 0.2
+dataset_num_proc: 4
+
+packing: false
+max_length: 4096
+per_device_train_batch_size: 1
+per_device_eval_batch_size: 1
+gradient_accumulation_steps: 2
+gradient_checkpointing: true
+gradient_checkpointing_kwargs:
+  use_reentrant: false
+
+learning_rate: 1.0e-04
+weight_decay: 0.01
+lr_scheduler_type: cosine
+warmup_steps: 1
+max_steps: 3
+
+output_dir: checkpoints/muse-smoke-sft
+save_strategy: steps
+save_steps: 3
+save_total_limit: 1
+save_only_model: true
+eval_strategy: "no"
+logging_steps: 1
+report_to: none

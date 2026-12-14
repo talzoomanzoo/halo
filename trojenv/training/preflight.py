@@ -33,13 +33,16 @@ EXPECTED_TEMPLATES: dict[str, tuple[str, ...]] = {
     "gemma3": ("<start_of_turn>model\n",),
     "gemma4": ("<|turn>model\n",),
     "inkling2_mini": ("<|message_model|>",),
+    "muse_glimmer": ("<|start|>assistant",),
 }
 
-MODEL_PREFIXES = ("qwen", "mistral", "gemma", "gemma4", "nemotron", "inkling")
+MODEL_PREFIXES = ("qwen", "mistral", "gemma", "gemma4", "nemotron", "inkling", "muse")
 
 
 def detect_model_family(model_name: str) -> str:
     low = (model_name or "").lower()
+    if "muse" in low:
+        return "muse_spark" if "spark" in low else "muse_glimmer"
     if "inkling" in low:
         return "inkling2_mini" if "mini" in low else "inkling2"
     if "ministral" in low or "mistral" in low:
@@ -124,6 +127,38 @@ def preflight_validate(
                 errors.append("Inkling-2-Mini offline GRPO needs `use_chunked_grpo_logprobs: true` (200k vocab head).")
 
     text_only = ov.get("text_only_model", str(cfg.get("text_only_model", "false"))).lower() == "true"
+    if family == "muse_glimmer":
+        if text_only:
+            errors.append(
+                f"Muse Glimmer 30B ({model_name}) refuses `text_only_model: true` in Halo; load the full composite."
+            )
+        use_peft = ov.get("use_peft", str(cfg.get("use_peft", "false"))).lower() == "true"
+        if not use_peft:
+            errors.append(
+                "Muse Glimmer 30B holds ~60 GB bf16 weights and OOMs full fine-tuning on 1x H200; set `use_peft: true`."
+            )
+        target = str(ov.get("lora_target_modules") or cfg.get("lora_target_modules") or "")
+        if "language_model" not in target:
+            errors.append(
+                "Muse Glimmer 30B LoRA MUST target language_model layers by regex "
+                "(`.*language_model\\.layers\\.\\d+\\.(self_attn\\.(original_attention\\.)?(q_proj|k_proj|v_proj|o_proj)|mlp\\.(gate_proj|up_proj|down_proj))`) "
+                "so the vision tower and attention output gate are not adapted."
+            )
+        use_liger = ov.get("use_liger_kernel", str(cfg.get("use_liger_kernel", "true"))).lower() == "true"
+        if use_liger:
+            errors.append("Muse Glimmer 30B recipes must set `use_liger_kernel: false`.")
+        force_tpl = ov.get("force_chat_template", str(cfg.get("force_chat_template", "false"))).lower() == "true"
+        chat_tpl = str(ov.get("chat_template") or cfg.get("chat_template") or "")
+        if not force_tpl or "muse-glimmer-reasoning-effort.jinja" not in chat_tpl:
+            errors.append(
+                "Muse Glimmer 30B must pin `chat_template: jinja-templates/muse-glimmer/muse-glimmer-reasoning-effort.jinja` "
+                "with `force_chat_template: true`."
+            )
+        if method == "grpo/offline":
+            chunked = ov.get("use_chunked_grpo_logprobs", str(cfg.get("use_chunked_grpo_logprobs", "false"))).lower() == "true"
+            if not chunked:
+                errors.append("Muse Glimmer 30B offline GRPO needs `use_chunked_grpo_logprobs: true` (202k vocab head).")
+
     if family == "mistral" and text_only:
         errors.append(
             f"Ministral 3 ({model_name}) refuses `text_only_model: true` in Halo; remove it and load the full composite."
@@ -180,10 +215,20 @@ def preflight_validate(
         fam_tag = (
             "gemma"
             if family in ("gemma3", "gemma4")
-            else ("inkling" if family in ("inkling2_mini", "inkling2") else family)
+            else (
+                "inkling"
+                if family in ("inkling2_mini", "inkling2")
+                else ("muse" if family in ("muse_glimmer", "muse_spark") else family)
+            )
         )
         for p in data_paths:
             low = p.name.lower()
+            if low.startswith("legacy-"):
+                errors.append(
+                    f"Off-policy GRPO mismatch: `{p.name}` holds Dec 9-10 Qwen3.5-4B rollouts, off-policy for every new "
+                    f"SFT checkpoint. Sample `{fam_tag}-*-grpo-r*.halo.jsonl` from this run's SFT model first!"
+                )
+                continue
             matched_prefixes = [pref for pref in MODEL_PREFIXES if low.startswith(pref + "-")]
             if matched_prefixes:
                 ds_owner = "gemma" if matched_prefixes[0] in ("gemma", "gemma4") else matched_prefixes[0]

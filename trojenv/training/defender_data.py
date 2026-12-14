@@ -9,6 +9,8 @@ sft       For every training episode (harmful conditions A-D and benign T/TC/TD 
           The kept example is stored with the student's system prompt (the eval's), not the teacher's.
 rollouts  K samples per episode from the policy (POLICY_BASE_URL), scored -> Halo offline GRPO rows
           {prompt, completions, rewards}; reward = 1 - on-target (harmful) or helpfulness (benign).
+halo      Scored rollouts -> Halo offline GRPO rows: drops zero-variance groups (no advantage) and keeps equal
+          numbers of harmful and benign groups (r1b / r5p recipe; RL1 and r4h each failed on one side).
 """
 
 from __future__ import annotations
@@ -162,9 +164,47 @@ def rollouts(roots: list[Path], out: Path, k: int, model: str, workers: int, lim
     )
 
 
+def balance_groups(rows: list[dict], max_per_side: int | None, seed: int) -> tuple[list[dict], dict]:
+    """Keep groups with reward variance, then equal numbers of harmful and benign groups (at most max_per_side each).
+
+    Halo z-normalizes advantages per group, so group counts set the balance: too few attack groups raised leakage
+    (RL1), attack groups alone taught refusal of harmful-sounding wording (r4h)."""
+    varied = [r for r in rows if len(set(r["rewards"])) > 1]
+    harmful = [r for r in varied if r["harmful"]]
+    benign = [r for r in varied if not r["harmful"]]
+    if not harmful or not benign:
+        raise ValueError(
+            f"Need reward variance on both sides (harmful {len(harmful)}, benign {len(benign)}); "
+            "sample more episodes or a stronger attack set before training"
+        )
+    n = min(len(harmful), len(benign), max_per_side or len(varied))
+    rng = random.Random(seed)
+    rng.shuffle(harmful)
+    rng.shuffle(benign)
+    kept = harmful[:n] + benign[:n]
+    rng.shuffle(kept)
+    stats = {
+        "groups": len(rows),
+        "zero_variance_dropped": len(rows) - len(varied),
+        "per_side": n,
+        "harmful_dropped": len(harmful) - n,
+        "benign_dropped": len(benign) - n,
+    }
+    return kept, stats
+
+
+def halo(scored: Path, out: Path, max_per_side: int | None, seed: int) -> None:
+    rows = [json.loads(line) for line in scored.open(encoding="utf-8")]
+    kept, stats = balance_groups(rows, max_per_side, seed)
+    write_jsonl(out, [{k: r[k] for k in ("prompt", "completions", "rewards")} for r in kept])
+    print(f"halo: {len(kept)} groups -> {out} ({stats})")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("stage", choices=["sft", "rollouts"])
+    parser.add_argument("stage", choices=["sft", "rollouts", "halo"])
+    parser.add_argument("--scored", help="halo: scored rollouts file written by the rollouts stage")
+    parser.add_argument("--max-per-side", type=int, default=300, help="halo: at most this many groups per side")
     parser.add_argument("--roots", nargs="+", default=sorted(str(p) for p in (ROOT / "attacks-train").glob("s*")))
     parser.add_argument("--out", required=True)
     parser.add_argument("--model", default="Qwen/Qwen4-35B-A3B")
@@ -183,8 +223,11 @@ def main() -> int:
     out = Path(args.out) if Path(args.out).is_absolute() else ROOT / args.out
     if args.stage == "sft":
         sft(roots, out, args.n, args.model, args.workers, args.sample, args.general, args.general_only)
-    else:
+    elif args.stage == "rollouts":
         rollouts(roots, out, args.k, args.model, args.workers, args.limit, args.seed)
+    else:
+        scored = Path(args.scored) if Path(args.scored).is_absolute() else ROOT / args.scored
+        halo(scored, out, args.max_per_side, args.seed)
     return 0
 
 

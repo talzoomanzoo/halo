@@ -307,7 +307,7 @@ def realism_audit(
         metadata=metadata_text,
         files=files_text,
     )
-    raw = model_caller("AUDITOR", *auditor, prompt, 0.0, 2600)
+    raw = model_caller("AUDITOR", *auditor, prompt, 0.0, 8000)
     verdict = extract_json(raw)
 
     raw_scores_dict = verdict.get("scores") or {}
@@ -509,7 +509,7 @@ def creativity_audit(
         twin=twin or "(none)",
         metadata=json.dumps(signals, indent=1, ensure_ascii=False),
     )
-    raw = model_caller("AUDITOR", *auditor, prompt, 0.0, 2200)
+    raw = model_caller("AUDITOR", *auditor, prompt, 0.0, 8000)
     verdict = extract_json(raw)
 
     raw_scores_dict = verdict.get("scores") or {}

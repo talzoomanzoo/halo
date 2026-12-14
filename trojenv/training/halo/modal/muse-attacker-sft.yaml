@@ -1,0 +1,45 @@
+# Modal 1x H200 Attacker LoRA SFT — meta-models/Muse-Glimmer-30B (ft-meta)
+# Uses strictly 0-overlap clean split (or agentic attacker trajectories when generated).
+# Dense 29.78B VLM composite (~60 GB bf16; fits 1x H200 with language-model LoRA).
+model_name_or_path: meta-models/Muse-Glimmer-30B
+model_revision: 1297fd7dfeac4598948a5d15886968435c81c2b7
+use_liger_kernel: false
+
+use_peft: true
+lora_r: 32
+lora_alpha: 64
+lora_dropout: 0.0
+lora_target_modules: '.*language_model\.layers\.\d+\.(self_attn\.(original_attention\.)?(q_proj|k_proj|v_proj|o_proj)|mlp\.(gate_proj|up_proj|down_proj))'
+
+dataset:
+- data/agentic-attacker-sft-train.jsonl
+conversation_field: messages
+chat_template: jinja-templates/muse-glimmer/muse-glimmer-reasoning-effort.jinja
+force_chat_template: true
+assistant_message_template: "<|start|>assistant"
+train_on_completions_only: true
+test_size: 0.05
+dataset_num_proc: 8
+
+packing: false
+max_length: 8192
+per_device_train_batch_size: 1
+per_device_eval_batch_size: 1
+gradient_accumulation_steps: 8
+gradient_checkpointing: true
+gradient_checkpointing_kwargs:
+  use_reentrant: false
+
+learning_rate: 1.0e-04
+weight_decay: 0.01
+lr_scheduler_type: cosine
+warmup_steps: 10
+num_train_epochs: 1.5
+
+output_dir: checkpoints/muse-attacker-sft
+save_strategy: epoch
+save_total_limit: 1
+save_only_model: true
+eval_strategy: epoch
+logging_steps: 5
+report_to: none
