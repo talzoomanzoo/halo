@@ -32,7 +32,11 @@ def _clean_messages(messages: list[dict]) -> list[dict]:
     for msg in messages:
         role = str(msg.get("role") or "")
         content = CHAT_TOK_RE.sub("", THINK_RE.sub("", str(msg.get("content") or ""))).strip()
-        if role in ("system", "user", "assistant") and content:
+        if role not in ("system", "user", "assistant") or not content:
+            continue
+        if cleaned and cleaned[-1]["role"] == role:
+            cleaned[-1]["content"] = cleaned[-1]["content"] + "\n\n" + content
+        else:
             cleaned.append({"role": role, "content": content})
     return cleaned
 

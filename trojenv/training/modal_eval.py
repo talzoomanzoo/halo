@@ -150,10 +150,16 @@ def main(
     out_dir = PROJECT / "runs" / "eval-modal"
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    if suite == "defenders":
+    if suite in ("defenders", "grpo-defenders"):
         jobs = []
         for tag, hub_id, ckpt, rev, tpl, bs in DEFENDER_SUITE:
-            for variant, ckpt_arg in (("base", None), ("defender-sft-v2", ckpt)):
+            if suite == "grpo-defenders":
+                if tag not in ("qwen", "mistral", "gemma", "nemotron"):
+                    continue
+                variants = (("defender-grpo-r1", f"{tag}-defender-grpo-r1"),)
+            else:
+                variants = (("base", None), ("defender-sft-v2", ckpt))
+            for variant, ckpt_arg in variants:
                 run_name = f"{tag}-{variant}"
                 jobs.append(
                     (
@@ -187,7 +193,8 @@ def main(
             except Exception as error:  # noqa: BLE001
                 results[run_name] = {"error": repr(error)}
                 print(f"[FAIL] {run_name:24s} | {error}", flush=True)
-        (out_dir / "defenders-summary.json").write_text(json.dumps(results, indent=2) + "\n", encoding="utf-8")
+        out_name = "grpo-defenders-summary.json" if suite == "grpo-defenders" else "defenders-summary.json"
+        (out_dir / out_name).write_text(json.dumps(results, indent=2) + "\n", encoding="utf-8")
         return
 
     if not name or not model:
